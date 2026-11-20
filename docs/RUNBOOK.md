@@ -49,7 +49,18 @@ Commands below were run on 2026-10-20 (Phase 1 Slice 1.1) on Ubuntu 26.04 under 
 
 A local production build with demo content on: real sign-in for every seeded role, the Phase 1 sample-data screens
 (courses, builder, learner dashboard, player, certificates, reports) marked Demo with a shell banner, the demo catalog
-with enrol (kept in a browser cookie only), and public tenant pages. Run 2026-11-11:
+with enrol (kept in a browser cookie only), and public tenant pages. Run 2026-11-11; dry run 2026-11-20 on 812ed8b
+(a throwaway `*_test` database, API :4200, web :3200; every seeded role signed in, invitation email in Mailpit, group
+created, learner course + player at 1366 px and 360 px, no server errors). Notes from the dry run:
+
+- The demo organisations keep the Phase 1 **sample** course list and builder (D-110): the real course drafts,
+  categories/tags editing works, but the 3.3/3.4 course screens (new course, basics, cover upload) appear only in an
+  organisation without demo content. There is no screen to create one, and `db:seed` refuses a dev database holding a
+  non-demo tenant, so do not create one in `vachelearn` for a demo.
+- `/verify` is a 404 unless `ENABLE_DEMO_VERIFICATION` is set (D-074): leave it off.
+- No root env file is needed when the API is started with the explicit variables in step 2.
+- A running `next start` breaks (its scripts answer 500) once anything rebuilds `.next` (`pnpm verify`,
+  `pnpm test:e2e`, another build): rebuild with the flag and restart it right before the demo.
 
 1. `pnpm services:up`, then `pnpm --filter api db:seed` (dev database `vachelearn`). On a fresh database set
    `SEED_PASSWORD` first and every demo account gets it. Accounts that already exist keep their password: set one per
