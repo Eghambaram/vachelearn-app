@@ -78,3 +78,51 @@ export function courseErrorMessage(result: Failure): string {
   if (result.status === 422) return e.invalid;
   return result.status === 404 ? e.notFound : authErrorMessage(result);
 }
+
+/** Our sentences for refused outline changes (Slice 3.5b). Conflicts (409 `CONFLICT`) are shown by the editor itself. */
+export function contentErrorMessage(result: Failure): string {
+  const e = t.courseContent.errors;
+  const field = result.error.fieldErrors?.[0];
+  if (field?.field === 'title') return e.titleInvalid;
+  if (field?.field === 'durationMinutes') return e.durationInvalid;
+  if (field?.field === 'body') return e.bodyInvalid;
+  if (field?.field === 'url') return e.urlInvalid;
+  if (field?.field === 'assetId') {
+    if (field.code === 'wrong_kind') return e.fileWrongKind;
+    if (field.code === 'failed') return e.fileProcessingFailed;
+    return e.fileUnavailable;
+  }
+  switch (result.error.code) {
+    case 'CONTENT_LIMIT':
+      return e.limit;
+    case 'COURSE_ARCHIVED':
+      return e.archived;
+    case 'NO_DRAFT':
+      return e.noDraft;
+    case 'SUPPORT_READ_ONLY':
+      return e.supportReadOnly;
+    case 'NOT_FOUND':
+      return e.gone;
+    case 'FORBIDDEN':
+      return e.forbidden;
+  }
+  if (result.status === 422) return e.invalid;
+  return result.status === 404 ? e.gone : authErrorMessage(result);
+}
+
+/** Our sentences for a refused lesson file upload (Slice 3.5b, D-132). */
+export function lessonFileMessage(kind: 'video' | 'document') {
+  const e = t.courseContent.errors;
+  return (result: Failure): string => {
+    const field = result.error.fieldErrors?.[0];
+    if (field?.field === 'file') {
+      if (field.code === 'type_not_allowed') return e.fileType(kind);
+      if (field.code === 'too_large') return e.fileTooLarge(kind);
+      if (field.code === 'empty') return e.fileEmpty;
+      return e.fileFailed;
+    }
+    if (result.error.code === 'SUPPORT_READ_ONLY') return e.supportReadOnly;
+    if (result.error.code === 'FORBIDDEN') return e.forbidden;
+    return result.status === 422 ? e.fileFailed : authErrorMessage(result);
+  };
+}

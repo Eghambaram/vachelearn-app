@@ -17,7 +17,7 @@ const failure = (status: number, code: string, message: string): Failure => ({
 
 export async function call<T>(
   path: string,
-  init: { method: 'GET' | 'POST' | 'PATCH'; body?: unknown; csrfToken?: string },
+  init: { method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE'; body?: unknown; csrfToken?: string },
   parse: (data: unknown) => T,
 ): Promise<ApiResult<T>> {
   let res: Response;

@@ -48,7 +48,8 @@ type Change = Omit<AuditEntry, 'actorUserId' | 'tenantId' | 'requestId'>;
 /** Thrown inside a change that turns out to change nothing: the transaction (and its version bump) rolls back. */
 class NoChange extends Error {}
 const unchanged = () => new NoChange();
-type Draft = { id: string; courseId: string };
+/** The course's draft version; `archived`: the course is archived (read-only, D-127). */
+type Draft = { id: string; courseId: string; archived: boolean };
 
 const LESSON_SELECT = {
   id: true,
@@ -492,7 +493,7 @@ export class CourseContentService {
     });
     // Creating a draft from the published version comes with publishing (3.6).
     if (!draft) throw new ApiException(409, 'NO_DRAFT', 'This course has no draft to edit');
-    return { id: draft.id, courseId };
+    return { id: draft.id, courseId, archived: course.status !== 'active' };
   }
 
   private async findModule(tx: Tx, tenantId: string, draft: Draft, moduleId: string) {
@@ -645,7 +646,7 @@ export class CourseContentService {
       courseId: draft.courseId,
       courseTitle: version.title,
       version: version.version,
-      canEdit: reachFor(ctx, 'course.update')?.kind === 'tenant',
+      canEdit: reachFor(ctx, 'course.update')?.kind === 'tenant' && !draft.archived,
       modules: shaped,
       totals: { modules: modules.length, lessons, durationMinutes },
     };

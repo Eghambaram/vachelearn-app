@@ -1,46 +1,32 @@
 # Progress (imported into every Claude Code session — keep under ~80 lines)
 
 ## Current phase / slice
-**Phase 3 · People and content — slice 3.5a (outline API) committed (4c0cca3, CI green); 3.5b editor next.**
+**Phase 3 · People and content — slice 3.5b (content editor) approved and committed; 3.5c preview next.**
 Phase 2 approved by the owner 2026-11-13 (exit gate be2af4e…462ba53, CI green); Phase 1 approved (a51d042).
 
 ## Last verified
-2026-11-20, Node v24.21.0, pnpm 12.8.1, Postgres 18 + Mailpit + RustFS 1.0.4, Next 16.4.6 on 4c0cca3:
-- `pnpm verify`: format, lint (0 errors, 2 old warnings), typecheck, contracts 56 passed; web tests timed out twice
-  under parallel load, rerun alone 773 passed · api 635 passed · `pnpm --filter web build` exit 0 · `pnpm audit
-  --prod`: no known vulnerabilities · `pnpm test:e2e`: first run 278 passed / 5 load timeouts (34.7 min), rerun 283
-  passed (15.1 min). CI on 4c0cca3: success. 3.5a gates (2026-11-19): `test:isolation` 509 passed, fresh-DB schema
-  identical.
+2026-11-24, Node v24.21.0, pnpm 12.8.1, Postgres 18 + Mailpit + RustFS 1.0.4, Next 16.4.6, 3.5b working tree on 6c534c3:
+- `pnpm verify` exit 0: format, lint (0 errors, 2 old warnings), typecheck, contracts 56, web 796, api 636 (incl.
+  the isolation suite), build. Earlier run: one known load timeout in `course-forms` + the client-boundary list
+  (fixed). `e2e/course-content.spec.ts` desktop + 360 px passed. Full `pnpm test:e2e`: 285 passed (13.4 min).
 
 ## Done in this phase
-Phase 1 (1.1–1.5.8 + exit gate): `docs/progress-log/2026-10.md`; approved by the owner 2026-10-26 (a51d042).
-- 2.1 API scaffold (cd9d922) · 2.2 tenancy + isolation suite (a2ae10b) · 2.3a–d jobs + email, sign-in + sessions,
-  password links + `user:create`, web sign-in + proxy (353a2e2…53135bf) · 2.4a memberships, roles, `user:grant`
-  (97ef679) · 2.4b role assignment + first Tenant Admin (37e9a3b) · 2.4c support sessions (D-037, D-098) · 2.4d real
-  session in the shell (b66e997) · 2.5a people API (e3e53e7) · 2.5b users/roles screens (7fb2164) · 2.5c branches,
-  settings, job roles (1ef1c25) · 2.6a audit log (d566646) · 2.6b two-tenant fixture, R1 matrix, `db:seed` (8fb01dc)
-  · 2.6c per-role Playwright smoke on the seed (28da977) · client demo (D-110, D-111; RUNBOOK "Client demo") · exit
-  gate: isolation demo, reviews + fixes (D-106, D-112, D-113, D-037), QA (be2af4e, 408c50c). Detail:
-  `docs/progress-log/2026-11.md`.
-- 3.1 invitations: API, email job, web list/invite/accept, Settings validity, reviews fixed (5d88451, 608a9a0).
-- 3.2 groups: schema + triggers, API, D-120 branch hook, invitation group (D-122), web screens, reviews fixed,
-  D-123–D-126 Confirmed (D-125 D-101 reach on add/remove) (57ff2f1).
-- 3.3 categories, tags, course drafts (65dc400): schema + triggers, catalog + courses API, real course list, new
-  course, basics editor with 409 reload, Settings › Categories and tags, reviews fixed. Detail: progress log.
-- 3.4 storage + assets: RustFS, streaming uploads checked by content, signed links (D-133, D-135), mock video job,
-  course cover, reviews fixed (D-078, D-131–D-135 Confirmed) (491ac80; CI fix 7d757bd).
-- 3.5a outline API: modules + lessons, DB rules, shared draft token, D-138 lesson files (4c0cca3). Next 16.4.6
-  (GHSA-mfr8-8qww-v76h, GHSA-vc7v-qv4w-wrv8).
+Phase 1: `docs/progress-log/2026-10.md` (approved 2026-10-26, a51d042). Phase 2 (2.1–2.6c, client demo, exit gate,
+approved 2026-11-13): `docs/progress-log/2026-11.md`.
+- 3.1 invitations (5d88451, 608a9a0) · 3.2 groups (57ff2f1) · 3.3 categories, tags, course drafts (65dc400) · 3.4
+  storage, assets, course cover (491ac80; CI fix 7d757bd) · 3.5a outline API (4c0cca3) · Next 16.4.6 (812ed8b) ·
+  demo dry run (6c534c3) · 3.5b content editor: Content page, outline editing, lesson panel with uploads,
+  move buttons, "Move to module", drag (D-139; `@atlaskit/pragmatic-drag-and-drop` 4.0.0). Detail: progress log.
 
 ## In progress / uncommitted
 Nothing.
 
 ## Next step
-3.5b: the Content page (outline editor, lesson panel with
-uploads, move buttons + "Move to module", drag per D-139 — check `@atlaskit/pragmatic-drag-and-drop` first). Render
-lesson text as React text nodes for `## `/`- `/paragraphs only (no innerHTML, no markdown library); link `href` only
-after a client `https:` check, `rel="noopener noreferrer"`, host shown as stored (punycode). Then 3.5c preview.
-Owner's local root env file needs the STORAGE_* block from `.env.example`. Phase 4: D-125 reach on group fan-out.
+3.5c: the preview at `admin/courses/[courseId]/preview` ("Preview: progress
+is not recorded"): lesson text as React text nodes for `## `/`- `/paragraphs only (no innerHTML, no markdown
+library); link `href` only after a client `https:` check, `rel="noopener noreferrer"`, host shown as stored
+(punycode); video plays and document downloads through the asset content route; a failed/missing file shows the
+recoverable error (spec §6 AC); e2e desktop + 360 px. Phase 4: D-125 reach on group fan-out.
 
 ## Blocked on owner
 - Confirm D-064 (logo lockup, "Vache" wordmark vs "VacheLearn" product name).
@@ -67,27 +53,13 @@ Owner's local root env file needs the STORAGE_* block from `.env.example`. Phase
 - Screen-reader-only name suffix written as `<span className="sr-only"> {name}</span>` loses the space in name
   computation ("AddAsha"): fixed in groups; ~10 earlier components (invitation-list, person-branches, learner
   dashboard, my-learning, player, site chrome, layouts) still use it — small follow-up.
-- Node 26 not yet LTS (nodejs.org, 2026-10-20); bump `.nvmrc`/`engines` once it is (reported 2026-10-28).
-- `engineStrict` is enforced on fresh installs only; an existing `node_modules` skips the check ("Already up to date").
-- D-058: TypeScript pinned ~6.0 and ESLint plugin peer exception — revisit when typescript-eslint supports TS 7.
-- `src/styles/vendor/shadcn-variants.css` is vendored (shadcn@4.22.1, MIT); `shadcn add` / `prettier --write` run from
-  `apps/web` reformat it — restore with `git checkout` after adding components.
-- Proposed status tones (UI spec §Status tones) await owner review in the gallery.
-- Next briefly re-renders `<head>` without `<title>` after a server action refresh (axe caught it once); the real-session
-  axe helper waits for the title. Lint: unused `_modules` in `learn/catalog/page.tsx` and `t/[slug]/page.tsx` (warnings).
 - E2E is load-sensitive on WSL (8 cores, 7 GB RAM): local workers capped at 2 (CI default); full suite ~6 min locally,
   < 1 min on CI. Per-test timeout 60 s; `components.spec.ts` and `course-builder.spec.ts` 90 s (axe on very large
-  pages). Builder: drag-and-drop and moving lessons between modules not built (buttons only). Unit tests too: with api
+  pages). The Phase 1 demo builder has no drag or "Move to module" (the real Content page does, 3.5b). Unit tests too: with api
   + web in parallel, two web component tests once hit the 15 s timeout (2026-10-27); green on rerun — watch for repeats.
-- recharts animation is JS and ignores `prefers-reduced-motion`: set `isAnimationActive={false}` on every series.
-- Course list filters stack above the table on phones; a collapsible filter drawer is a candidate follow-up.
-- Radix: DropdownMenu `modal={false}` (axe `aria-hidden-focus`); radio groups need `keyboard.down`/`up` in tests.
-  Accessible names must contain the visible label (WCAG 2.5.3): append screen-reader text, don't replace it.
 - Stopping a local `next start`: the process renames itself `next-server`, so `pkill -f "next start"` misses it (and a
   plain pattern kills the calling shell). Kill the PID from `ss -ltnp | grep :3100`. A stale server on 3100 is
   reused by Playwright (`reuseExistingServer`) and serves an old build.
-- `.gitignore` patterns are anchored (`/build/`, `/apps/*/build/` …): a bare `build/` hid the builder route from git.
-  `pnpm check:ignored-source` (first step of verify) fails if any source file under apps/ or packages/ is ignored.
 - Before any public deployment (security reviews 1.5.7, 2.3d, demo): nonce-based `script-src` CSP for the web, HSTS at
   the edge (checked), `API_INTERNAL_URL` set (the build only warns), the web→API hop private or https,
   `ENABLE_DEMO_CONTENT` unset (nothing enforces it — `next start` always runs as production, so a NODE_ENV guard cannot
@@ -95,11 +67,5 @@ Owner's local root env file needs the STORAGE_* block from `.env.example`. Phase
   `.dockerignore` yet (add one excluding env files, `public/demo-media`, `.next/cache` before Phase 7 images).
 - E2E resets the test database's rate-limit counters before each sign-in/set-password (`e2e-reset-limits`, `*_test`
   only); never run the API tests and e2e at the same time (shared `vachelearn_test`).
-- Phase 7 (isolation audit 2.2): the app connects as the table owner, so the `audit_events` trigger is the only guard
-  (an owner can TRUNCATE or disable it) — add a separate runtime role with `REVOKE UPDATE, DELETE, TRUNCATE`.
-- 2.4a audit, for Phase 4: grants keep one kind per permission (own + branches → branches only; fails closed) — keep
-  a union per key before services use `own`/`assigned` (4.1). Matrix qualifiers `B (LRN, INS only)`, `B (within own
-  branches)`, `A (own learners)`, `A (own sessions: edit, not create)` are enforced by the owning services (2.4b, 2.5,
-  5.5). Prisma's AI guard refuses `migrate reset` without the owner's explicit consent: fix local migrations forward.
 - `guard-secrets.mjs` blocks any shell command whose text names a real env file (even in commit messages, file
   content written via heredoc, or code such as `r.key`) — use the Write tool or reword; don't weaken the hook.

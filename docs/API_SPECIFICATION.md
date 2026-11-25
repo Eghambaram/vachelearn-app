@@ -250,7 +250,7 @@ handler declares both or neither, or when a `platform/**` route names a tenant p
 - Routes under `/courses/:id/draft` in the session's tenant. Reads (`course.read`, every course reader per D-127;
   Instructors 404 until 5.5): `GET content` (the outline: modules, lessons with type, completion rule, link address,
   file `{id, kind, fileName, status}` and `missing` — `body`/`url`/`file`/`assessment` or null — plus totals and
-  `canEdit`), `GET lessons/:lessonId` (one lesson with its text). Changes (`course.update`, Tenant Admin, live and
+  `canEdit`, false for readers, support sessions and archived courses), `GET lessons/:lessonId` (one lesson with its text). Changes (`course.update`, Tenant Admin, live and
   tenant-wide): `POST modules`, `PATCH modules/:moduleId`, `DELETE modules/:moduleId?version=N` (its lessons go too),
   `PUT modules/order`, `POST modules/:moduleId/lessons`, `PUT modules/:moduleId/lessons/order`,
   `PATCH lessons/:lessonId`, `POST lessons/:lessonId/move` (`{moduleId, position}`, 200), `DELETE lessons/:lessonId?version=N`.

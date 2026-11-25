@@ -1,4 +1,9 @@
-import { CategoryListPage, CourseAdminListPage, CourseAdminView } from '@vachelearn/contracts';
+import {
+  CategoryListPage,
+  CourseAdminListPage,
+  CourseAdminView,
+  CourseContentView,
+} from '@vachelearn/contracts';
 import { queryString } from './browser';
 import type { CatalogKind } from './course-admin';
 import { serverRead } from './server';
@@ -20,3 +25,9 @@ export const readAdminCourses = (query: Record<string, string | undefined> = {})
 
 export const readAdminCourse = (courseId: string) =>
   serverRead(`/courses/${encodeURIComponent(courseId)}`, (d) => CourseAdminView.parse(d));
+
+/** The draft's outline (Slice 3.5b): every course reader may read it; `canEdit` says whether changes are allowed. */
+export const readCourseContent = (courseId: string) =>
+  serverRead(`/courses/${encodeURIComponent(courseId)}/draft/content`, (d) =>
+    CourseContentView.parse(d),
+  );

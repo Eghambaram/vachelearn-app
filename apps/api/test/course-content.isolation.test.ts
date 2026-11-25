@@ -857,3 +857,27 @@ describe('review fixes (isolation audit and security review 3.5a)', () => {
     expect(id).toBeTruthy();
   });
 });
+
+describe('archived courses (3.5b)', () => {
+  it('an archived course’s outline reads with canEdit false; a change is 409 COURSE_ARCHIVED and changes nothing', async () => {
+    const { id, prepare, view } = await built();
+    expect(view.canEdit).toBe(true);
+    // No archive action yet (3.6): archive in the database, with the archiver and reason the CHECK requires.
+    const { ownerMembershipId } = await db.course.findUniqueOrThrow({ where: { id } });
+    await db.course.update({
+      where: { id },
+      data: {
+        status: 'archived',
+        archivedAt: new Date(),
+        archivedReason: 'Replaced',
+        archivedById: ownerMembershipId,
+      },
+    });
+    const read = await outline(id);
+    expect(read.canEdit).toBe(false);
+    const res = await change(id, 'patch', `/modules/${prepare}`, { title: 'Renamed' });
+    expect(res.status).toBe(409);
+    expect((res.body as { error: { code: string } }).error.code).toBe('COURSE_ARCHIVED');
+    expect(titles(await outline(id))).toEqual(titles(view));
+  });
+});

@@ -8,6 +8,7 @@ import { PermissionDenied } from '@/components/permission-denied';
 import { ReloadButton } from '@/components/reload-button';
 import { StatusBadge } from '@/components/status-badge';
 import { CourseBasics, NewCourse } from '@/features/course-admin/course-forms';
+import { CourseSections } from '@/features/course-admin/course-sections';
 import { readAdminCourse, readCatalogItems } from '@/lib/api/course-admin-server';
 import { getSession } from '@/lib/api/session';
 import { getMessages } from '@/lib/i18n';
@@ -104,6 +105,7 @@ export default async function CoursePage({ params }: Props) {
         breadcrumbs={[{ label: c.breadcrumb, href: '/admin/courses' }, { label: title }]}
       />
       <div className="flex flex-col gap-6">
+        <CourseSections courseId={course.id} current="basics" />
         <p className="text-sm text-muted-foreground">{c.laterSteps}</p>
         {course.draft ? (
           <CourseBasics
