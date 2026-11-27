@@ -1,7 +1,7 @@
 # Progress (imported into every Claude Code session — keep under ~80 lines)
 
 ## Current phase / slice
-**Phase 3 · People and content — slice 3.6a (publish, versions, archive: schema + API) built, uncommitted; 3.6b UI next.**
+**Phase 3 · People and content — slice 3.6a (publish, versions, archive: schema + API) committed (331a5f6), not pushed; 3.6b UI next.**
 Phase 2 approved by the owner 2026-11-13 (exit gate be2af4e…462ba53, CI green); Phase 1 approved (a51d042).
 
 ## Last verified
@@ -19,7 +19,7 @@ approved 2026-11-13): `docs/progress-log/2026-11.md`.
   preview (9a809ae, CI green). Detail: progress log.
 
 ## In progress / uncommitted
-- Slice 3.6a (D-022, D-140–D-142 Confirmed 2026-11-27): migration `20261127060000_course_publishing`
+- Committed, not pushed: slice 3.6a (D-022, D-140–D-142 Confirmed 2026-11-27): migration `20261127060000_course_publishing`
   (`courses.current_published_version_id`, `course_versions.version_note`, pointer + archived-freeze triggers),
   `contracts/course-publishing.ts` (shared `coursePublishIssues`), `courses/course-publishing.service.ts` + 7 routes
   (publish-check, versions, publish, Edit course, discard, archive, restore), content reads fall back to the current
@@ -27,7 +27,7 @@ approved 2026-11-13): `docs/progress-log/2026-11.md`.
   High; race fixed (`FOR SHARE`), other Lows recorded in D-141/D-142. Docs: DECISIONS, DOMAIN_MODEL, API, matrix.
 
 ## Next step
-Owner reviews 3.6a → commit. Then 3.6b UI: course header status/version, Publish checklist (from
+Push 3.6a (owner's call). Then 3.6b UI: course header status/version, Publish checklist (from
 `/publish-check`, "Go to …" links, note, confirm), Edit course / Discard changes, version history, archive/restore
 dialogs, "Published version N" label on Content/preview when no draft; e2e create → publish v1 → edit → v2 →
 archive → restore; UX review. Phase 4: D-125 reach on group fan-out; refuse enrolment in archived courses (D-142).
