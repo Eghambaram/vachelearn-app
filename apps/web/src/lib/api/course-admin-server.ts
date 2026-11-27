@@ -3,6 +3,7 @@ import {
   CourseAdminListPage,
   CourseAdminView,
   CourseContentView,
+  LessonDetailView,
 } from '@vachelearn/contracts';
 import { queryString } from './browser';
 import type { CatalogKind } from './course-admin';
@@ -30,4 +31,11 @@ export const readAdminCourse = (courseId: string) =>
 export const readCourseContent = (courseId: string) =>
   serverRead(`/courses/${encodeURIComponent(courseId)}/draft/content`, (d) =>
     CourseContentView.parse(d),
+  );
+
+/** One lesson with its text (Slice 3.5c preview): every course reader may read it (D-137). */
+export const readLessonDetail = (courseId: string, lessonId: string) =>
+  serverRead(
+    `/courses/${encodeURIComponent(courseId)}/draft/lessons/${encodeURIComponent(lessonId)}`,
+    (d) => LessonDetailView.parse(d),
   );

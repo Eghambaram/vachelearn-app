@@ -1332,7 +1332,7 @@ export const en = {
     laterSteps:
       'Preview, assessment, settings and publishing are added in the next slices. Nothing here is published yet.',
     sectionsLabel: 'Course sections',
-    sections: { basics: 'Basic information', content: 'Content' },
+    sections: { basics: 'Basic information', content: 'Content', preview: 'Preview' },
     fields: {
       title: 'Course title',
       titleHelp: '3 to 120 characters.',
@@ -1390,6 +1390,57 @@ export const en = {
       supportReadOnly: 'Support sessions are read-only.',
       invalid: 'Check the highlighted fields and try again.',
     },
+  },
+  coursePreview: {
+    title: 'Preview',
+    description: 'The draft as learners will see it, lesson by lesson, in the saved order.',
+    banner: 'Preview: progress is not recorded.',
+    loading: 'Loading the preview…',
+    outlineLabel: 'Lessons in this course',
+    emptyTitle: 'No lessons to preview',
+    emptyBody: 'Add modules and lessons on the Content page, then preview them here.',
+    goToContent: 'Go to Content',
+    lessonGone: 'That lesson is no longer in this draft. Showing the first lesson.',
+    noDraftTitle: 'Nothing to preview',
+    noDraftBody: 'This course has no draft. Open its basic information to start one.',
+    goToBasics: 'Go to basic information',
+    lessonTitle: (number: string, lesson: string, course: string) =>
+      `${number} ${lesson} · Preview · ${course}`,
+    moduleLabel: (n: number, title: string) => `Module ${n}: ${title}`,
+    lessonMeta: (type: string, required: boolean, minutes: number | null) =>
+      [type, required ? 'Required' : 'Optional', minutes ? `${minutes} min` : null]
+        .filter(Boolean)
+        .join(' · '),
+    previous: (title: string) => `Previous: ${title}`,
+    next: (title: string) => `Next: ${title}`,
+    pager: 'Lesson navigation',
+    missing: {
+      body: 'This lesson has no text yet.',
+      url: 'This lesson has no web address yet.',
+      file: 'This lesson has no file yet.',
+      assessment: 'Quizzes are not available yet. Learners will take this quiz here.',
+    },
+    link: {
+      open: (host: string) => `Open ${host}`,
+      newTab: '(opens in a new tab)',
+      leaving: 'This opens a site outside VacheLearn.',
+      unsafe:
+        'This address cannot be opened: only https:// addresses are allowed. Fix it on the Content page.',
+    },
+    file: {
+      processing: 'The video is still being processed.',
+      processingFile: 'The file is still being processed.',
+      stillNotReady: 'Checked again: not ready yet.',
+      failed: 'The file could not be processed.',
+      loadFailed: 'The video could not be loaded.',
+      tryAgain: 'Try again',
+      fix: 'Fix in Content',
+      noCaptions: 'No captions have been added to this video yet.',
+      videoLabel: (title: string) => `Video: ${title}`,
+      openDocument: (name: string) => `Open ${name}`,
+      documentHint: 'Opens the PDF in a new tab, where you can also download it.',
+    },
+    error: 'This lesson could not be loaded.',
   },
   courseContent: {
     title: 'Content',

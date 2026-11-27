@@ -24,15 +24,19 @@ export const dynamic = 'force-dynamic';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-type Props = { params: Promise<{ courseId: string }> };
+type Props = {
+  params: Promise<{ courseId: string }>;
+  searchParams: Promise<{ edit?: string | string[] }>;
+};
 
 /**
  * A course draft's content (Slice 3.5b): modules and lessons. Every course reader sees the outline (D-127); only a
  * Tenant Admin changes it (the API decides, per `canEdit`, and checks every change again). A course the caller cannot
  * see is "not found". Demo sessions and demo-content tenants keep the Phase 1 builder.
  */
-export default async function CourseContentPage({ params }: Props) {
+export default async function CourseContentPage({ params, searchParams }: Props) {
   const { courseId } = await params;
+  const { edit } = await searchParams;
   const session = await getSession();
   if (session.demoContent) redirect(`/admin/courses/${encodeURIComponent(courseId)}/build`);
   if (!session.permissions.includes('course.read')) return <PermissionDenied headingLevel="h1" />;
@@ -100,7 +104,12 @@ export default async function CourseContentPage({ params }: Props) {
       <div className="flex flex-col gap-6">
         <CourseSections courseId={courseId} current="content" />
         {content.ok ? (
-          <ContentEditor courseId={courseId} initial={content.data} notice={notice} />
+          <ContentEditor
+            courseId={courseId}
+            initial={content.data}
+            notice={notice}
+            openLesson={typeof edit === 'string' ? edit : undefined}
+          />
         ) : (
           <EmptyState headingLevel="h2" title={cc.noDraftTitle} description={cc.noDraftBody} />
         )}

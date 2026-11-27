@@ -483,3 +483,36 @@ describe('review fixes (UX review 3.5b)', () => {
     expect(picker).toHaveFocus();
   });
 });
+
+describe('arriving from the preview (Slice 3.5c)', () => {
+  it('"Fix in Content" opens that lesson\'s panel; readers never get one', async () => {
+    api([
+      [
+        'GET',
+        `${base}/lessons/${WHY.id}`,
+        { status: 200, body: { ...WHY, moduleId: PREPARE.id, body: null, version: 5 } },
+      ],
+    ]);
+    const { unmount } = render(
+      <ContentEditor courseId={COURSE} initial={BUILT} openLesson={WHY.id} />,
+    );
+    const dialog = await screen.findByRole('dialog', { name: 'Edit lesson: Why isolate' });
+    expect(dialog).toBeVisible();
+    // Closing returns focus to that lesson's Edit button, as if it had been opened from there.
+    await userEvent
+      .setup({ delay: null })
+      .click(within(dialog).getByRole('button', { name: 'Close' }));
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Edit Why isolate' })).toHaveFocus(),
+    );
+    unmount();
+    render(
+      <ContentEditor
+        courseId={COURSE}
+        initial={{ ...BUILT, canEdit: false }}
+        openLesson={WHY.id}
+      />,
+    );
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+});

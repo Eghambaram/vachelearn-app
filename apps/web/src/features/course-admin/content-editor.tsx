@@ -109,11 +109,14 @@ export function ContentEditor({
   courseId,
   initial,
   notice,
+  openLesson,
 }: {
   courseId: string;
   initial: CourseContentView;
   /** Why the outline is read-only (shown when the API says it cannot be changed). */
   notice?: string;
+  /** A lesson whose panel opens on arrival (`?edit=`, from the preview's "Fix in Content"; Slice 3.5c). */
+  openLesson?: string;
 }) {
   const [view, setView] = React.useState(initial);
   const [conflict, setConflict] = React.useState(false);
@@ -125,6 +128,15 @@ export function ContentEditor({
   const statusRef = useFocusOnChange<HTMLDivElement>(conflict ? 'conflict' : error);
   const headingRef = React.useRef<HTMLHeadingElement>(null);
   const editable = view.canEdit;
+
+  // `?edit=` opens that lesson's panel once (UX review 3.5c): it is dropped from the address, so a reload does not
+  // reopen it, and forgotten when that panel closes — the panel is modal, so the lesson cannot be moved (and its row
+  // remounted, open again) before then.
+  const [openOnArrival, setOpenOnArrival] = React.useState(openLesson);
+  React.useEffect(() => {
+    if (openLesson) window.history.replaceState(window.history.state, '', window.location.pathname);
+  }, [openLesson]);
+  const arrivalDone = React.useCallback(() => setOpenOnArrival(undefined), []);
 
   // A fresh read from the server (navigation, refresh) replaces what the editor holds.
   const [shown, setShown] = React.useState(initial);
@@ -363,6 +375,8 @@ export function ContentEditor({
           {view.modules.map((module, index) => (
             <ModuleCard
               key={module.id}
+              openLesson={editable ? openOnArrival : undefined}
+              onArrivalDone={arrivalDone}
               courseId={courseId}
               module={module}
               index={index}
@@ -402,6 +416,8 @@ function ModuleCard({
   onConflict,
   onAccept,
   afterDelete,
+  openLesson,
+  onArrivalDone,
 }: {
   courseId: string;
   module: ContentModule;
@@ -421,6 +437,8 @@ function ModuleCard({
   onConflict: () => void;
   onAccept: (view: CourseContentView, text: string) => void;
   afterDelete: (event: Event) => void;
+  openLesson?: string;
+  onArrivalDone?: () => void;
 }) {
   const row = React.useRef<HTMLLIElement>(null);
   const handle = React.useRef<HTMLDivElement>(null);
@@ -522,6 +540,8 @@ function ModuleCard({
             {module.lessons.map((lesson, li) => (
               <LessonRow
                 key={lesson.id}
+                openLesson={openLesson}
+                onArrivalDone={onArrivalDone}
                 courseId={courseId}
                 lesson={lesson}
                 moduleId={module.id}
@@ -573,6 +593,8 @@ function LessonRow({
   onConflict,
   onSaved,
   afterDelete,
+  openLesson,
+  onArrivalDone,
 }: {
   courseId: string;
   lesson: ContentLesson;
@@ -589,6 +611,8 @@ function LessonRow({
   onConflict: () => void;
   onSaved: (view: CourseContentView, title: string) => void;
   afterDelete: (event: Event) => void;
+  openLesson?: string;
+  onArrivalDone?: () => void;
 }) {
   const row = React.useRef<HTMLLIElement>(null);
   const handle = React.useRef<HTMLDivElement>(null);
@@ -597,7 +621,7 @@ function LessonRow({
     { row, handle },
     editable,
   );
-  const [panelOpen, setPanelOpen] = React.useState(false);
+  const [panelOpen, setPanelOpen] = React.useState(openLesson === lesson.id);
   const details = [
     c.types[lesson.type],
     lesson.required ? c.required : c.optional,
@@ -634,7 +658,13 @@ function LessonRow({
       </div>
       {editable ? (
         <div className="flex flex-wrap gap-1">
-          <Sheet open={panelOpen} onOpenChange={setPanelOpen}>
+          <Sheet
+            open={panelOpen}
+            onOpenChange={(open) => {
+              setPanelOpen(open);
+              if (!open && openLesson === lesson.id) onArrivalDone?.();
+            }}
+          >
             <SheetTrigger asChild>
               <Button
                 type="button"

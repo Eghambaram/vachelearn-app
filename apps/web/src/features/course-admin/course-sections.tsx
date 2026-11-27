@@ -6,18 +6,19 @@ import { cn } from '@/lib/utils';
 const t = getMessages();
 const c = t.courseAdmin;
 
-/** Links between a course's pages (Slice 3.5b): basic information and content; the current one is marked. */
+/** Links between a course's pages (Slices 3.5b, 3.5c): basic information, content, preview; the current one is marked. */
 export function CourseSections({
   courseId,
   current,
 }: {
   courseId: string;
-  current: 'basics' | 'content';
+  current: 'basics' | 'content' | 'preview';
 }) {
   const base = `/admin/courses/${encodeURIComponent(courseId)}`;
   const items = [
     { key: 'basics', href: base, label: c.sections.basics },
     { key: 'content', href: `${base}/content`, label: c.sections.content },
+    { key: 'preview', href: `${base}/preview`, label: c.sections.preview },
   ] as const;
   return (
     <nav aria-label={c.sectionsLabel}>

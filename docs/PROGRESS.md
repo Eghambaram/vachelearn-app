@@ -1,14 +1,13 @@
 # Progress (imported into every Claude Code session — keep under ~80 lines)
 
 ## Current phase / slice
-**Phase 3 · People and content — slice 3.5b (content editor) approved and committed; 3.5c preview next.**
+**Phase 3 · People and content — slice 3.5c (course preview) committed, not pushed; 3.6 publish next.**
 Phase 2 approved by the owner 2026-11-13 (exit gate be2af4e…462ba53, CI green); Phase 1 approved (a51d042).
 
 ## Last verified
-2026-11-24, Node v24.21.0, pnpm 12.8.1, Postgres 18 + Mailpit + RustFS 1.0.4, Next 16.4.6, 3.5b working tree on 6c534c3:
-- `pnpm verify` exit 0: format, lint (0 errors, 2 old warnings), typecheck, contracts 56, web 796, api 636 (incl.
-  the isolation suite), build. Earlier run: one known load timeout in `course-forms` + the client-boundary list
-  (fixed). `e2e/course-content.spec.ts` desktop + 360 px passed. Full `pnpm test:e2e`: 285 passed (13.4 min).
+2026-11-27, Node v24.21.0, pnpm 12.8.1, Postgres 18 + Mailpit + RustFS 1.0.4, Next 16.4.6, 3.5c tree (before commit):
+- `pnpm verify` exit 0: ignored-source, format, lint (0 errors, 2 old warnings), typecheck, contracts 56, web 816,
+  api 636 (incl. the isolation suite), build. Full `pnpm test:e2e` last run 2026-11-25 on the same tree: 287 passed.
 
 ## Done in this phase
 Phase 1: `docs/progress-log/2026-10.md` (approved 2026-10-26, a51d042). Phase 2 (2.1–2.6c, client demo, exit gate,
@@ -16,17 +15,17 @@ approved 2026-11-13): `docs/progress-log/2026-11.md`.
 - 3.1 invitations (5d88451, 608a9a0) · 3.2 groups (57ff2f1) · 3.3 categories, tags, course drafts (65dc400) · 3.4
   storage, assets, course cover (491ac80; CI fix 7d757bd) · 3.5a outline API (4c0cca3) · Next 16.4.6 (812ed8b) ·
   demo dry run (6c534c3) · 3.5b content editor: Content page, outline editing, lesson panel with uploads,
-  move buttons, "Move to module", drag (D-139; `@atlaskit/pragmatic-drag-and-drop` 4.0.0). Detail: progress log.
+  move buttons, "Move to module", drag (D-139; `@atlaskit/pragmatic-drag-and-drop` 4.0.0) (f8f8427) · 3.5c course
+  preview: lesson-by-lesson draft preview, "Fix in Content" opens the lesson's panel (`?edit=`). Detail: progress log.
 
 ## In progress / uncommitted
-Nothing.
+- Nothing uncommitted. 3.5c is committed locally, not pushed.
 
 ## Next step
-3.5c: the preview at `admin/courses/[courseId]/preview` ("Preview: progress
-is not recorded"): lesson text as React text nodes for `## `/`- `/paragraphs only (no innerHTML, no markdown
-library); link `href` only after a client `https:` check, `rel="noopener noreferrer"`, host shown as stored
-(punycode); video plays and document downloads through the asset content route; a failed/missing file shows the
-recoverable error (spec §6 AC); e2e desktop + 360 px. Phase 4: D-125 reach on group fan-out.
+Push 3.5c (owner's call). Then 3.6 publish + versioning + archive (phase prompt §3.6): plan first —
+validation (metadata, ≥1 valid lesson, nothing `missing`), publish creates an immutable version (number, publisher,
+time, audited), edit-after-publish opens a new draft, archive blocks new enrollment; API test tries every mutating
+endpoint on a published version. Phase 4: D-125 reach on group fan-out.
 
 ## Blocked on owner
 - Confirm D-064 (logo lockup, "Vache" wordmark vs "VacheLearn" product name).
@@ -42,6 +41,10 @@ recoverable error (spec §6 AC); e2e desktop + 360 px. Phase 4: D-125 reach on g
   provider must bind refs to the tenant (D-006).
 - Dev-only audit findings (not in `--prod`): `effect` ≤ 3.22.0 via the Prisma CLI (GHSA-7589-6fvf-x4pw, high),
   `minimatch` < 11.0.1 via ESLint (GHSA-g3hv-75wg-m249) — take with the next Prisma/ESLint bump.
+- 3.5c reviews, logged: a broken PDF is found only in the new tab (the asset route's error; a HEAD check or an error
+  page would surface it in the preview); at `lg` the outline is drawn left but reached after the lesson by keyboard;
+  video captions (no caption files exist yet — the video slice). 3.5b logged: discard prompt for unsaved panel edits
+  and orphaned uploads, busy state during a change, controls active after a 409, read-only reason from the API.
 - 3.5a reviews, logged: renumbering is one UPDATE per row (≤ ~200, under the draft lock) — a single
   `UPDATE … FROM unnest(…) WITH ORDINALITY` if outlines get slow; migration names must sort after every migration
   they change (the 3.1/3.2 trigger overwrite above).
