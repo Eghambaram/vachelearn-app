@@ -706,6 +706,8 @@ describe('review fixes (isolation audit and security review 3.3)', () => {
         publishedById: f.user.adminA,
       },
     });
+    // Publishing also points the course at its current version (3.6, D-141).
+    await db.course.update({ where: { id: c.id }, data: { currentPublishedVersionId: v1.id } });
     await db.courseVersion.create({
       data: { tenantId: f.tenant.A, courseId: c.id, title: 'Lockout tagout v2', level: 'advanced' },
     });

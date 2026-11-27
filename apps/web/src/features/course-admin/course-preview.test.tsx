@@ -38,6 +38,7 @@ const outline = (
 ): CourseContentView => ({
   courseId: COURSE,
   courseTitle: 'Lockout tagout (Demo)',
+  source: { status: 'draft', versionNumber: null },
   version: 5,
   canEdit: true,
   modules,

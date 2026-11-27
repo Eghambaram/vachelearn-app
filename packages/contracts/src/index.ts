@@ -21,3 +21,4 @@ export * from './audit';
 export * from './invitations';
 export * from './groups';
 export * from './course-content';
+export * from './course-publishing';

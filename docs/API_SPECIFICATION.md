@@ -245,6 +245,34 @@ handler declares both or neither, or when a `platform/**` route names a tenant p
   is shown only to readers whose `group.read` reach covers that group (a Branch Admin sees `null` for a
   whole-organisation group).
 
+## Publishing, versions and archive (Slice 3.6)
+
+- Routes in the session's tenant (D-022, D-140–D-142). Reads (`course.read`, every course reader per D-127; support
+  sessions too): `GET /courses/:id/publish-check` (`{ draftId, version, nextVersionNumber, issues[] }`; no draft →
+  409 `NO_DRAFT`), `GET /courses/:id/versions` (published versions, newest first, `{ data, page }`; the cursor is bound
+  to the course — another course's cursor → 422).
+- `POST /courses/:id/versions/:versionId/publish` `{ version, note? }` (`course.publish`, Tenant Admin, live): the
+  named version must be this course's draft (else 404; already published → 409 `VERSION_PUBLISHED`); a stale token →
+  409 `CONFLICT`; archived → 409 `COURSE_ARCHIVED`; any D-140 problem → **422 with one field error per problem**
+  (`field` = `summary` · `categoryId` · `objectives` · `modules` · `modules.<id>` · `lessons.<id>`, `code` from
+  `CoursePublishIssueCode`). The number is the highest published + 1 under a lock on the course row; two concurrent
+  publishes of one draft → one 200, one 409. The course then points at the new version and its listing title follows it.
+- `POST /courses/:id/draft` (`course.update`): "Edit course" — copies the current published version (basics, tags,
+  cover, modules, lessons and their file references; new ids) into a new draft. A draft exists → 409 `DRAFT_EXISTS`;
+  never published → 409 `NOT_PUBLISHED`. `DELETE /courses/:id/draft?version=N` (`course.update`): discards the draft
+  and its outline; never published → 409 `NEVER_PUBLISHED` (archive it instead); the listing title goes back to the
+  published version's.
+- `POST /courses/:id/archive` · `/restore` `{ reason }` (`course.archive`): 3–500 characters; same state → 409
+  `INVALID_STATE`. While archived every draft change, publish, new draft and discard → 409 `COURSE_ARCHIVED` (and the
+  database refuses them, waiting on the course row so a change in flight cannot slip past an archive). New enrolments are refused from Phase 4 on.
+- `CourseAdminView` gains `canStartDraft`, `canPublish`, `canArchive` and `archived: { at, reason } | null` (the reason
+  only for `course.archive` holders). With no draft, `GET /courses/:id/draft/content` and `…/lessons/:lessonId` read
+  the current published version (`source: { status: 'published', versionNumber }`, `canEdit` false); changes still
+  need a draft (409 `NO_DRAFT`).
+- Audited: `course.published` (version id and number, note `[set]`), `course.draft_created` (draft id, from number),
+  `course.draft_discarded`, `course.archived` / `course.restored` (the reason in the entry's reason field, as for categories and tags). Another tenant's
+  course or version → 404 on every route.
+
 ## Course content (Slice 3.5)
 
 - Routes under `/courses/:id/draft` in the session's tenant. Reads (`course.read`, every course reader per D-127;

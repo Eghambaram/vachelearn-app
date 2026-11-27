@@ -768,27 +768,31 @@ enum CourseVisibility {
 
 /// A course of the tenant (whole tenant, no branch; D-127). Its content lives in versions.
 model Course {
-  id                String       @id @default(dbgenerated("uuidv7()")) @db.Uuid
-  tenantId          String       @map("tenant_id") @db.Uuid
+  id                        String       @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId                  String       @map("tenant_id") @db.Uuid
   /// Generated from the first title; unique in the tenant ignoring case; fixed (D-130).
-  slug              String       @db.Citext
-  ownerMembershipId String       @map("owner_membership_id") @db.Uuid
+  slug                      String       @db.Citext
+  ownerMembershipId         String       @map("owner_membership_id") @db.Uuid
   /// Listing title: the draft's title, else the current published one. Kept by the service in the same transaction.
-  title             String       @db.VarChar(120)
-  status            CourseStatus @default(active)
-  archivedAt        DateTime?    @map("archived_at") @db.Timestamptz(3)
-  archivedReason    String?      @map("archived_reason") @db.VarChar(500)
-  archivedById      String?      @map("archived_by_id") @db.Uuid
-  createdAt         DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
-  createdById       String?      @map("created_by_id") @db.Uuid
-  updatedAt         DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  title                     String       @db.VarChar(120)
+  status                    CourseStatus @default(active)
+  archivedAt                DateTime?    @map("archived_at") @db.Timestamptz(3)
+  archivedReason            String?      @map("archived_reason") @db.VarChar(500)
+  archivedById              String?      @map("archived_by_id") @db.Uuid
+  /// The version learners get from now on (3.6, D-141): the highest published one; set at publish, never cleared.
+  currentPublishedVersionId String?      @map("current_published_version_id") @db.Uuid
+  createdAt                 DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdById               String?      @map("created_by_id") @db.Uuid
+  updatedAt                 DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  tenant   Tenant          @relation(fields: [tenantId], references: [id], onDelete: Restrict)
-  owner    Membership      @relation(fields: [tenantId, ownerMembershipId], references: [tenantId, id], onDelete: Restrict)
-  versions CourseVersion[]
+  tenant                  Tenant          @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  owner                   Membership      @relation(fields: [tenantId, ownerMembershipId], references: [tenantId, id], onDelete: Restrict)
+  versions                CourseVersion[] @relation("CourseVersions")
+  currentPublishedVersion CourseVersion?  @relation("CurrentPublishedVersion", fields: [tenantId, currentPublishedVersionId], references: [tenantId, id], onDelete: Restrict)
 
   @@unique([tenantId, id])
   @@unique([tenantId, slug])
+  @@unique([tenantId, currentPublishedVersionId])
   @@index([tenantId, status, updatedAt])
   @@index([tenantId, title])
   @@map("courses")
@@ -819,6 +823,8 @@ model CourseVersion {
   coverAssetId    String?             @map("cover_asset_id") @db.Uuid
   publishedAt     DateTime?           @map("published_at") @db.Timestamptz(3)
   publishedById   String?             @map("published_by_id") @db.Uuid
+  /// "What changed", given at publish (D-141); frozen with the version.
+  versionNote     String?             @map("version_note") @db.VarChar(500)
   /// Optimistic-concurrency token for draft edits.
   version         Int                 @default(1)
   createdAt       DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -826,12 +832,13 @@ model CourseVersion {
   updatedAt       DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
   updatedById     String?             @map("updated_by_id") @db.Uuid
 
-  tenant   Tenant             @relation(fields: [tenantId], references: [id], onDelete: Restrict)
-  course   Course             @relation(fields: [tenantId, courseId], references: [tenantId, id], onDelete: Restrict)
-  category Category?          @relation(fields: [tenantId, categoryId], references: [tenantId, id], onDelete: Restrict)
-  cover    Asset?             @relation(fields: [tenantId, coverAssetId], references: [tenantId, id], onDelete: Restrict)
-  tags     CourseVersionTag[]
-  modules  CourseModule[]
+  tenant    Tenant             @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  course    Course             @relation("CourseVersions", fields: [tenantId, courseId], references: [tenantId, id], onDelete: Restrict)
+  currentOf Course?            @relation("CurrentPublishedVersion")
+  category  Category?          @relation(fields: [tenantId, categoryId], references: [tenantId, id], onDelete: Restrict)
+  cover     Asset?             @relation(fields: [tenantId, coverAssetId], references: [tenantId, id], onDelete: Restrict)
+  tags      CourseVersionTag[]
+  modules   CourseModule[]
 
   @@unique([tenantId, id])
   @@unique([tenantId, courseId, versionNumber])

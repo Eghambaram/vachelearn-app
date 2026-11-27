@@ -1,13 +1,13 @@
 # Progress (imported into every Claude Code session — keep under ~80 lines)
 
 ## Current phase / slice
-**Phase 3 · People and content — slice 3.5c (course preview) committed, not pushed; 3.6 publish next.**
+**Phase 3 · People and content — slice 3.6a (publish, versions, archive: schema + API) built, uncommitted; 3.6b UI next.**
 Phase 2 approved by the owner 2026-11-13 (exit gate be2af4e…462ba53, CI green); Phase 1 approved (a51d042).
 
 ## Last verified
-2026-11-27, Node v24.21.0, pnpm 12.8.1, Postgres 18 + Mailpit + RustFS 1.0.4, Next 16.4.6, 3.5c tree (before commit):
-- `pnpm verify` exit 0: ignored-source, format, lint (0 errors, 2 old warnings), typecheck, contracts 56, web 816,
-  api 636 (incl. the isolation suite), build. Full `pnpm test:e2e` last run 2026-11-25 on the same tree: 287 passed.
+2026-11-27, Node v24.21.0, pnpm 12.8.1, Postgres 18 + Mailpit + RustFS 1.0.4, Next 16.4.6, 3.6a tree on 9a809ae:
+- `pnpm verify` exit 0: ignored-source, format, lint (0 errors, 2 old warnings), typecheck, contracts 72, web 816,
+  api 678 (incl. the isolation suite), build. E2E not run for 3.6a (no UI change); CI on 9a809ae: 287 e2e passed.
 
 ## Done in this phase
 Phase 1: `docs/progress-log/2026-10.md` (approved 2026-10-26, a51d042). Phase 2 (2.1–2.6c, client demo, exit gate,
@@ -16,16 +16,21 @@ approved 2026-11-13): `docs/progress-log/2026-11.md`.
   storage, assets, course cover (491ac80; CI fix 7d757bd) · 3.5a outline API (4c0cca3) · Next 16.4.6 (812ed8b) ·
   demo dry run (6c534c3) · 3.5b content editor: Content page, outline editing, lesson panel with uploads,
   move buttons, "Move to module", drag (D-139; `@atlaskit/pragmatic-drag-and-drop` 4.0.0) (f8f8427) · 3.5c course
-  preview: lesson-by-lesson draft preview, "Fix in Content" opens the lesson's panel (`?edit=`). Detail: progress log.
+  preview (9a809ae, CI green). Detail: progress log.
 
 ## In progress / uncommitted
-- Nothing uncommitted. 3.5c is committed locally, not pushed.
+- Slice 3.6a (D-022, D-140–D-142 Confirmed 2026-11-27): migration `20261127060000_course_publishing`
+  (`courses.current_published_version_id`, `course_versions.version_note`, pointer + archived-freeze triggers),
+  `contracts/course-publishing.ts` (shared `coursePublishIssues`), `courses/course-publishing.service.ts` + 7 routes
+  (publish-check, versions, publish, Edit course, discard, archive, restore), content reads fall back to the current
+  published version, list filters use it. Tests: `course-publishing.isolation.test.ts` (28) + 14 generated route-rule checks. Isolation audit: 0
+  High; race fixed (`FOR SHARE`), other Lows recorded in D-141/D-142. Docs: DECISIONS, DOMAIN_MODEL, API, matrix.
 
 ## Next step
-Push 3.5c (owner's call). Then 3.6 publish + versioning + archive (phase prompt §3.6): plan first —
-validation (metadata, ≥1 valid lesson, nothing `missing`), publish creates an immutable version (number, publisher,
-time, audited), edit-after-publish opens a new draft, archive blocks new enrollment; API test tries every mutating
-endpoint on a published version. Phase 4: D-125 reach on group fan-out.
+Owner reviews 3.6a → commit. Then 3.6b UI: course header status/version, Publish checklist (from
+`/publish-check`, "Go to …" links, note, confirm), Edit course / Discard changes, version history, archive/restore
+dialogs, "Published version N" label on Content/preview when no draft; e2e create → publish v1 → edit → v2 →
+archive → restore; UX review. Phase 4: D-125 reach on group fan-out; refuse enrolment in archived courses (D-142).
 
 ## Blocked on owner
 - Confirm D-064 (logo lockup, "Vache" wordmark vs "VacheLearn" product name).
@@ -39,6 +44,9 @@ endpoint on a published version. Phase 4: D-125 reach on group fan-out.
   that the production bucket is private (Phase 7); an asset `purpose` before any second kind of image, document or video
   upload exists (else a `course.update` holder could expose it as a cover or lesson file, D-133, D-138); the upload cap is per API process; a real video
   provider must bind refs to the tenant (D-006).
+- 3.6a interim: with no draft, the Content page and preview show the published version read-only without a label
+  until 3.6b. The 3.6 migration was edited after local apply (race fix); local DBs were patched in place — a fresh
+  `db:reset` needs the owner's confirmation (`VL_ALLOW_DB_RESET=1`).
 - Dev-only audit findings (not in `--prod`): `effect` ≤ 3.22.0 via the Prisma CLI (GHSA-7589-6fvf-x4pw, high),
   `minimatch` < 11.0.1 via ESLint (GHSA-g3hv-75wg-m249) — take with the next Prisma/ESLint bump.
 - 3.5c reviews, logged: a broken PDF is found only in the new tab (the asset route's error; a HEAD check or an error

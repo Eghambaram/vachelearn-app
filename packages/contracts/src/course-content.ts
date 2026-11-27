@@ -95,10 +95,19 @@ export const ContentModule = z.object({
 });
 export type ContentModule = z.infer<typeof ContentModule>;
 
-/** `GET /courses/:id/draft/content` and the answer to every outline change. */
+/** `GET /courses/:id/draft/content` and the answer to every outline change (no draft: the current published version). */
 export const CourseContentView = z.object({
   courseId: z.uuid(),
   courseTitle: z.string(),
+  /**
+   * Which version this outline is: the draft, else — when the course has no draft — the current published version
+   * (read-only, 3.6). Changes always go to the draft.
+   */
+  source: z.object({
+    status: z.enum(['draft', 'published']),
+    /** The published version's number; null for the draft. */
+    versionNumber: z.number().int().positive().nullable(),
+  }),
   /** The draft's concurrency token after this read or change (shared with the basics form). */
   version: RowVersion,
   /** Whether the caller may change the outline (Tenant Admin); the API checks again on every change. */

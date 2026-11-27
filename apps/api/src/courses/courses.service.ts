@@ -27,8 +27,9 @@ import { conflict } from '../tenancy/tenants.service';
  * every `course.read` holder with tenant or branch reach sees every course, drafts included, read-only (D-127); an
  * Instructor (`A`: assigned sessions, none before 5.5) sees none. Only `course.create` / `course.update` (Tenant
  * Admin, `T`) create courses and edit drafts. A course's metadata lives on its versions: at most one draft (partial
- * unique index), published versions immutable (trigger; publishing is 3.6). The course row keeps the listing title in
- * step with the draft in the same transaction. Draft edits name the version they read (stale → 409 `CONFLICT`).
+ * unique index), published versions immutable (trigger). The course points at its current published version
+ * (publishing, new drafts and archive: `course-publishing.service.ts`, 3.6). The course row keeps the listing title
+ * in step with the draft in the same transaction. Draft edits name the version they read (stale → 409 `CONFLICT`).
  */
 
 type ListInput = z.output<typeof CourseAdminListQuery>;
@@ -82,6 +83,10 @@ const COURSE_SELECT = {
   slug: true,
   title: true,
   status: true,
+  archivedAt: true,
+  archivedReason: true,
+  currentPublishedVersionId: true,
+  currentPublishedVersion: { select: { versionNumber: true } },
   createdAt: true,
   updatedAt: true,
   ownerMembershipId: true,
@@ -89,7 +94,6 @@ const COURSE_SELECT = {
   versions: SHOWN_VERSIONS,
 } satisfies Prisma.CourseSelect;
 type CourseRow = Prisma.CourseGetPayload<{ select: typeof COURSE_SELECT }>;
-type ShownVersion = CourseRow['versions'][number];
 
 export function tenantOf(ctx: RequestContext) {
   if (!ctx.tenant) throw ApiException.notFound();
@@ -101,20 +105,20 @@ export async function assertTenantWide(
   tx: Tx,
   ctx: RequestContext,
   tenantId: string,
-  permission: 'course.create' | 'course.update',
+  permission: 'course.create' | 'course.update' | 'course.publish' | 'course.archive',
 ) {
   const reach = await liveReach(tx, ctx, tenantId, permission);
   if (reach.kind !== 'tenant') throw new ApiException(403, 'FORBIDDEN', 'Forbidden');
 }
 
-/** Display status (domain model): archived course → archived; a published version → published; else draft. */
-function statusOf(row: { status: string }, shown: readonly ShownVersion[]): CourseStatus {
+/** Display status (domain model): archived course → archived; a current published version → published; else draft. */
+function statusOf(row: Pick<CourseRow, 'status' | 'currentPublishedVersionId'>): CourseStatus {
   if (row.status === 'archived') return 'archived';
-  return shown.some((v) => v.status === 'published') ? 'published' : 'draft';
+  return row.currentPublishedVersionId ? 'published' : 'draft';
 }
 
-function publishedNumber(shown: readonly ShownVersion[]) {
-  return shown.find((v) => v.status === 'published')?.versionNumber ?? null;
+function publishedNumber(row: Pick<CourseRow, 'currentPublishedVersion'>) {
+  return row.currentPublishedVersion?.versionNumber ?? null;
 }
 
 /**
@@ -199,11 +203,10 @@ export class CoursesService {
       language: (shown?.language ?? 'en') as CourseAdminListItem['language'],
       durationMinutes: shown?.durationMinutes ?? null,
       coverAssetId: shown?.coverAssetId ?? null,
-      status: statusOf(row, row.versions),
-      publishedVersion: publishedNumber(row.versions),
+      status: statusOf(row),
+      publishedVersion: publishedNumber(row),
       hasUnpublishedChanges:
-        row.versions.some((v) => v.status === 'draft') &&
-        row.versions.some((v) => v.status === 'published'),
+        row.currentPublishedVersionId !== null && row.versions.some((v) => v.status === 'draft'),
       updatedAt: row.updatedAt.toISOString(),
     };
   }
@@ -250,8 +253,7 @@ export class CoursesService {
       ? this.cursors.decode(cursor, key, query.sort === 'updatedAt' ? 'instant' : 'string')
       : null;
     if (!readsCourses(ctx)) return { data: [], page: { limit: query.limit, nextCursor: null } };
-    // Metadata filters apply to the version the row shows: the draft, else a published version. (3.6 narrows the
-    // published side to the current published version once courses point at it.)
+    // Metadata filters apply to the version the row shows: the draft, else the current published version.
     const meta: Prisma.CourseVersionWhereInput = {
       ...(query.categoryId ? { categoryId: query.categoryId } : {}),
       ...(query.level ? { level: query.level } : {}),
@@ -266,9 +268,9 @@ export class CoursesService {
           query.status === 'archived'
             ? { status: 'archived' }
             : query.status === 'published'
-              ? { status: 'active', versions: { some: { status: 'published' } } }
+              ? { status: 'active', currentPublishedVersionId: { not: null } }
               : query.status === 'draft'
-                ? { status: 'active', versions: { none: { status: 'published' } } }
+                ? { status: 'active', currentPublishedVersionId: null }
                 : {},
           query.search ? { title: { contains: query.search, mode: 'insensitive' } } : {},
           filtersMeta
@@ -276,10 +278,8 @@ export class CoursesService {
                 OR: [
                   { versions: { some: { status: 'draft', ...meta } } },
                   {
-                    versions: {
-                      none: { status: 'draft' },
-                      some: { status: 'published', ...meta },
-                    },
+                    versions: { none: { status: 'draft' } },
+                    currentPublishedVersion: { is: meta },
                   },
                 ],
               }
@@ -327,16 +327,26 @@ export class CoursesService {
       where: { tenantId, courseId: id, status: 'draft' },
       select: DRAFT_SELECT,
     });
+    const active = row.status === 'active';
+    const archives = reachFor(ctx, 'course.archive')?.kind === 'tenant';
     return {
       id: row.id,
       slug: row.slug,
-      status: statusOf(row, row.versions),
+      status: statusOf(row),
       owner: { membershipId: row.ownerMembershipId, displayName: row.owner.user.displayName },
-      publishedVersion: publishedNumber(row.versions),
+      publishedVersion: publishedNumber(row),
       draft: draft ? this.draftView(draft) : null,
       createdAt: row.createdAt.toISOString(),
       updatedAt: row.updatedAt.toISOString(),
-      canEdit: this.canEdit(ctx) && row.status === 'active' && draft !== null,
+      canEdit: this.canEdit(ctx) && active && draft !== null,
+      canStartDraft:
+        this.canEdit(ctx) && active && draft === null && row.currentPublishedVersionId !== null,
+      canPublish: reachFor(ctx, 'course.publish')?.kind === 'tenant' && active && draft !== null,
+      canArchive: archives,
+      archived:
+        row.status === 'archived' && row.archivedAt
+          ? { at: row.archivedAt.toISOString(), reason: archives ? row.archivedReason : null }
+          : null,
     };
   }
 
@@ -460,7 +470,7 @@ export class CoursesService {
         where: { tenantId, courseId, status: 'draft' },
         select: { ...DRAFT_SELECT, tags: { select: { tagId: true } } },
       });
-      // No draft to edit: creating one from the published version comes with publishing (3.6).
+      // No draft to edit: "Edit course" opens one from the published version first (D-141).
       if (!draft) throw new ApiException(409, 'NO_DRAFT', 'This course has no draft to edit');
       if (draft.version !== version) throw conflict();
       const currentTags = new Set(draft.tags.map((t) => t.tagId));

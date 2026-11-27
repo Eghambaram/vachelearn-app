@@ -38,6 +38,10 @@ const COURSE = (
   createdAt: '2026-11-16T08:00:00.000Z',
   updatedAt: '2026-11-16T08:00:00.000Z',
   canEdit: true,
+  canStartDraft: false,
+  canPublish: true,
+  canArchive: true,
+  archived: null,
   ...over,
 });
 const SESSION = {

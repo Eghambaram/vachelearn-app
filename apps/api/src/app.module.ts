@@ -31,6 +31,7 @@ import { CategoriesController, TagsController } from './catalog/catalog.controll
 import { CatalogItemsService } from './catalog/catalog-items.service';
 import { CourseContentController } from './courses/course-content.controller';
 import { CourseContentService } from './courses/course-content.service';
+import { CoursePublishingService } from './courses/course-publishing.service';
 import { CoursesController } from './courses/courses.controller';
 import { CoursesService } from './courses/courses.service';
 import { GroupsController } from './groups/groups.controller';
@@ -125,6 +126,7 @@ export class AppModule {
         CatalogItemsService,
         CoursesService,
         CourseContentService,
+        CoursePublishingService,
         PeopleService,
         JobRolesService,
         TenantSettingsService,

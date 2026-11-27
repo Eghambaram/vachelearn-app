@@ -182,10 +182,10 @@ export type CourseDraftView = z.infer<typeof CourseDraftView>;
 export const CourseAdminView = z.object({
   id: z.uuid(),
   slug: z.string(),
-  /** Display status: draft until first published (3.6), archived once archived. */
+  /** Display status: draft until first published, published once a version is, archived once archived (D-142). */
   status: CourseStatus,
   owner: z.object({ membershipId: z.uuid(), displayName: z.string() }),
-  /** Number of the current published version; null while never published. */
+  /** Number of the current published version (D-141); null while never published. */
   publishedVersion: z.number().int().positive().nullable(),
   /** The draft being edited, if one exists. */
   draft: CourseDraftView.nullable(),
@@ -193,6 +193,14 @@ export const CourseAdminView = z.object({
   updatedAt: IsoInstant,
   /** Whether this caller may edit the draft (`course.update`). The API checks again on every save. */
   canEdit: z.boolean(),
+  /** Whether this caller may open a new draft from the current version ("Edit course", D-141). */
+  canStartDraft: z.boolean(),
+  /** Whether this caller may publish the draft (`course.publish`; the draft must still pass D-140). */
+  canPublish: z.boolean(),
+  /** Whether this caller may archive or restore the course (`course.archive`, D-142). */
+  canArchive: z.boolean(),
+  /** Set while archived (D-142). The reason is free text: shown only to `course.archive` holders (null for others). */
+  archived: z.object({ at: IsoInstant, reason: z.string().nullable() }).nullable(),
 });
 export type CourseAdminView = z.infer<typeof CourseAdminView>;
 

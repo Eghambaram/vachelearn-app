@@ -48,8 +48,17 @@ type Change = Omit<AuditEntry, 'actorUserId' | 'tenantId' | 'requestId'>;
 /** Thrown inside a change that turns out to change nothing: the transaction (and its version bump) rolls back. */
 class NoChange extends Error {}
 const unchanged = () => new NoChange();
-/** The course's draft version; `archived`: the course is archived (read-only, D-127). */
-type Draft = { id: string; courseId: string; archived: boolean };
+/**
+ * The version an outline call works on: the draft, or — for reads only, when there is no draft — the current published
+ * version (read-only, 3.6). `archived`: the course is archived (read-only, D-142).
+ */
+type Draft = {
+  id: string;
+  courseId: string;
+  archived: boolean;
+  status: 'draft' | 'published';
+  versionNumber: number | null;
+};
 
 const LESSON_SELECT = {
   id: true,
@@ -481,7 +490,11 @@ export class CourseContentService {
   ): Promise<Draft> {
     const course = await tx.course.findFirst({
       where: { id: courseId, tenantId },
-      select: { id: true, status: true },
+      select: {
+        id: true,
+        status: true,
+        currentPublishedVersion: { select: { id: true, versionNumber: true } },
+      },
     });
     if (!course) throw ApiException.notFound();
     if (editing && course.status !== 'active') {
@@ -491,9 +504,20 @@ export class CourseContentService {
       where: { tenantId, courseId, status: 'draft' },
       select: { id: true },
     });
-    // Creating a draft from the published version comes with publishing (3.6).
-    if (!draft) throw new ApiException(409, 'NO_DRAFT', 'This course has no draft to edit');
-    return { id: draft.id, courseId, archived: course.status !== 'active' };
+    const archived = course.status !== 'active';
+    if (draft) return { id: draft.id, courseId, archived, status: 'draft', versionNumber: null };
+    // No draft: reads show the current published version; changes need "Edit course" first (D-141).
+    const current = course.currentPublishedVersion;
+    if (editing || !current) {
+      throw new ApiException(409, 'NO_DRAFT', 'This course has no draft to edit');
+    }
+    return {
+      id: current.id,
+      courseId,
+      archived,
+      status: 'published',
+      versionNumber: current.versionNumber,
+    };
   }
 
   private async findModule(tx: Tx, tenantId: string, draft: Draft, moduleId: string) {
@@ -646,7 +670,11 @@ export class CourseContentService {
       courseId: draft.courseId,
       courseTitle: version.title,
       version: version.version,
-      canEdit: reachFor(ctx, 'course.update')?.kind === 'tenant' && !draft.archived,
+      canEdit:
+        reachFor(ctx, 'course.update')?.kind === 'tenant' &&
+        !draft.archived &&
+        draft.status === 'draft',
+      source: { status: draft.status, versionNumber: draft.versionNumber },
       modules: shaped,
       totals: { modules: modules.length, lessons, durationMinutes },
     };

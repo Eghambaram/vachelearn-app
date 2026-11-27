@@ -49,8 +49,8 @@ notifications. These are not listed per role.
 | `catalog.manage` | Categories, tags | — | T | — | — | — | — | — | 3.3 |
 | `course.read` | Admin course list incl. drafts | SS | T | B (read) | S (read) | A (read) | — | S (read) | 3.3 |
 | `course.create` · `course.update` | Create course, edit drafts | — | T | — | — | — | — | — | 3.3 |
-| `course.publish` · `course.archive` | Publish version / archive course | — | T | — | — | — | — | — | 3.6 |
-| `course.review` | Approve review step (only if D-022) | — | T | — | — | — | — | — | 3.6 |
+| `course.publish` · `course.archive` | Publish version / archive and restore course (D-140–D-142) | — | T | — | — | — | — | — | 3.6 |
+| `course.review` | Approve review step — **unused: no review step in the MVP (D-022 Confirmed 2026-11-27)**; kept in the registry for a later review state | — | T | — | — | — | — | — | — |
 | `asset.upload` | Upload assets | — | T | — | — | — | — | — | 3.4 |
 | `asset.read` | Get a signed URL for an asset (D-133, D-138: a course cover or a lesson's file follows `course.read`; an unattached asset TA only) | — | T | — | — | — | entitled lessons (O) | — | 3.4 |
 | `catalog.browse` | Tenant catalog | — | T | B | S | A | O (entitled) | — | 3.7 |
