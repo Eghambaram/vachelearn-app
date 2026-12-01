@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { Cursor, IsoInstant, ListLimit, cursorPage } from './common';
+import { CourseVisibility } from './course-draft';
 import { CourseLevel, CourseStatus, DeliveryMode } from './courses';
 import { LifecycleBody } from './tenancy';
 
@@ -120,6 +121,8 @@ export const CourseBasicsFields = {
   prerequisites: OptionalText(500),
   /** A ready image asset of this tenant (3.4, D-133); null removes the cover. */
   coverAssetId: z.uuid().nullable(),
+  /** D-143, D-144: `catalog` shows the published version in the tenant catalog; frozen when published. */
+  visibility: CourseVisibility,
 };
 
 /** `POST /courses`: creates the course and its first draft. Only the title is required. */
@@ -150,6 +153,7 @@ export const UpdateCourseDraftBody = z
     audience: CourseBasicsFields.audience.optional(),
     prerequisites: CourseBasicsFields.prerequisites.optional(),
     coverAssetId: CourseBasicsFields.coverAssetId.optional(),
+    visibility: CourseBasicsFields.visibility.optional(),
   })
   .refine((b) => Object.keys(b).some((k) => k !== 'version'), 'nothing to change');
 export type UpdateCourseDraftBody = z.input<typeof UpdateCourseDraftBody>;
@@ -175,6 +179,8 @@ export const CourseDraftView = z.object({
   prerequisites: z.string().nullable(),
   /** The cover image, read through `GET /assets/:id/content` (D-133). */
   cover: z.object({ id: z.uuid(), fileName: z.string() }).nullable(),
+  /** Who finds the course once published (D-143, D-144). */
+  visibility: CourseVisibility,
   updatedAt: IsoInstant,
 });
 export type CourseDraftView = z.infer<typeof CourseDraftView>;

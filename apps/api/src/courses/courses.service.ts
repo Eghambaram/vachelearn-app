@@ -69,6 +69,7 @@ const DRAFT_SELECT = {
   objectives: true,
   audience: true,
   prerequisites: true,
+  visibility: true,
   updatedAt: true,
   categoryId: true,
   category: ITEM_REF,
@@ -228,6 +229,7 @@ export class CoursesService {
       audience: d.audience,
       prerequisites: d.prerequisites,
       cover: d.cover,
+      visibility: d.visibility,
       updatedAt: d.updatedAt.toISOString(),
     };
   }
@@ -496,6 +498,7 @@ export class CoursesService {
           audience: draft.audience,
           prerequisites: draft.prerequisites,
           coverAssetId: draft.coverAssetId,
+          visibility: draft.visibility,
         },
         scalars,
         // Long free text is recorded as changed, never by value.

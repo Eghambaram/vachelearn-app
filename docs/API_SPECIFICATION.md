@@ -245,6 +245,28 @@ handler declares both or neither, or when a `platform/**` route names a tenant p
   is shown only to readers whose `group.read` reach covers that group (a Branch Admin sees `null` for a
   whole-organisation group).
 
+## Course catalog (Slice 3.7)
+
+- `GET /catalog/courses`, `GET /catalog/courses/:id`, `GET /catalog/courses/:id/cover` (`catalog.browse`: Tenant Admin,
+  Branch Admin, Learning Manager, Instructor, Learner; Compliance Viewers and support sessions → 403). The tenant comes
+  from the session. Every holder sees the same set (D-143): the **current published version of active courses whose
+  version visibility is `catalog`**; drafts, earlier versions, archived and `assigned_only` courses never appear, and
+  any id that is not visible (or not a UUID) is 404.
+- List query (`CatalogCourseQuery`): `q` (1–100 characters, contains-match on title or summary, case-insensitive),
+  `categoryId`, `tagId`, `level`, `deliveryMode`, `language`, `duration` (`max15` ≤ 15 min, `max60` 16–60, `max240`
+  61–240, `over240` > 240; a course without a duration matches none), `sort` `title` (A→Z, default) or `newest`
+  (published, newest first), `cursor`, `limit` 1–100 (default 25). Unknown parameters, `tenantId` included, → 422; the
+  cursor is signed and bound to tenant, filters, sort and limit (another query → 422 `cursor` `invalid`). A filter naming
+  another tenant's category or tag matches nothing. Search is a plain contains-match (fine at tenant scale; a trigram
+  index or full text if catalogs grow).
+- Card: `id` (the course id), title, summary, category, level, delivery mode, language, duration, `hasCover`,
+  `publishedAt`. Detail adds description, tags, objectives, audience, prerequisites, `versionNumber`, and an outline of
+  module titles with lesson title, type, required and duration — never lesson text, addresses or file ids (D-145).
+- Cover: 302 to a 5-minute signed link (`Cache-Control: no-store`, `Referrer-Policy: no-referrer`) for the cover of a
+  visible course's current version; no cover or not visible → 404. The asset routes stay course readers' (D-133).
+- Visibility is a draft field (`visibility`: `assigned_only` default, or `catalog`) on `PATCH /courses/:id/draft`,
+  audited with the other basics, copied by Edit course and frozen when published (D-144).
+
 ## Publishing, versions and archive (Slice 3.6)
 
 - Routes in the session's tenant (D-022, D-140–D-142). Reads (`course.read`, every course reader per D-127; support

@@ -4,7 +4,7 @@ import type { AssetAccessView, AssetKind, AssetView } from '@vachelearn/contract
 import type { Request } from 'express';
 import { PinoLogger } from 'nestjs-pino';
 import { z } from 'zod';
-import type { Asset } from '../../generated/prisma/client';
+import type { Asset, Prisma } from '../../generated/prisma/client';
 import { liveReach, reachFor, readsCourses } from '../access/reach';
 import type { RequestContext } from '../access/request-context';
 import { AuditService, type Tx } from '../audit/audit.service';
@@ -198,7 +198,23 @@ export class AssetsService implements OnModuleInit {
 
   /** A signed link (D-135) for a ready asset the caller may read (D-133). */
   async access(ctx: RequestContext, id: string): Promise<AssetAccessView> {
-    const asset = await this.readable(ctx, id);
+    return this.signed(await this.readable(ctx, id));
+  }
+
+  /**
+   * A signed link for a **course cover** only (D-145): an image of the tenant that is the cover of a version matching
+   * `of` (the catalog passes its visibility rule and the course id). One query decides both, so it can never sign a
+   * lesson file or any other asset, and nothing changes between the check and the read (isolation audit 3.7a).
+   */
+  async coverAccess(tenantId: string, of: Prisma.CourseVersionWhereInput): Promise<AssetAccessView> {
+    const asset = await this.prisma.asset.findFirst({
+      where: { tenantId, kind: 'image', coverOfVersions: { some: { ...of, tenantId } } },
+    });
+    if (!asset) throw ApiException.notFound();
+    return this.signed(asset);
+  }
+
+  private async signed(asset: Asset): Promise<AssetAccessView> {
     if (asset.status !== 'ready') {
       throw new ApiException(409, 'ASSET_NOT_READY', 'This file is not ready yet');
     }

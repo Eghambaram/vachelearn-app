@@ -134,6 +134,10 @@ notifications. These are not listed per role.
   inviter as actor. The `SS` column is `—`: support sessions do not see invitations. The invited person's routes are
   `@Public()` (`/invitations/preview`, `/invitations/accept`, by token) and `@Authenticated()`
   (`/me/invitations/accept`, own address only).
+- 3.7 catalog: `catalog.browse` shows every holder the same set (D-143) — courses have no branch (D-127), so the `B`,
+  `S` and `A` cells add no narrowing, and `O (entitled)` is "visible in the catalog" until Phase 4 enrolments add
+  `assigned_only` courses assigned to the learner. The `SS` column is `—`: support sessions do not browse the catalog.
+  Covers come through `GET /catalog/courses/:id/cover` (D-145), not `asset.read`.
 - 3.3 courses: courses have no branch, so `course.read` with `T`, `B` or `S` reach reads every course of the tenant,
   drafts included (D-127); `A` (Instructor) reads none until class sessions exist (5.5). Categories and tags are read
   with `course.read` and changed with `catalog.manage`. `course.create` / `course.update` are re-checked live as

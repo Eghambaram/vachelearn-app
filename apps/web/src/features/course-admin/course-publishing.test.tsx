@@ -38,6 +38,7 @@ const DRAFT: CourseDraftView = {
   audience: null,
   prerequisites: null,
   cover: null,
+  visibility: 'assigned_only',
   updatedAt: '2026-11-27T08:00:00.000Z',
 };
 
