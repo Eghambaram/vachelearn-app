@@ -182,6 +182,8 @@ export type CourseDraftView = z.infer<typeof CourseDraftView>;
 export const CourseAdminView = z.object({
   id: z.uuid(),
   slug: z.string(),
+  /** The listing title: the draft's, else the current published version's (3.6). */
+  title: z.string(),
   /** Display status: draft until first published, published once a version is, archived once archived (D-142). */
   status: CourseStatus,
   owner: z.object({ membershipId: z.uuid(), displayName: z.string() }),

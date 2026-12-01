@@ -6,9 +6,11 @@ import { ErrorState } from '@/components/error-state';
 import { PageHeader } from '@/components/page-header';
 import { PermissionDenied } from '@/components/permission-denied';
 import { ReloadButton } from '@/components/reload-button';
-import { StatusBadge } from '@/components/status-badge';
+import { FocusedNotice } from '@/components/focused-notice';
 import { ContentEditor } from '@/features/course-admin/content-editor';
-import { CourseSections } from '@/features/course-admin/course-sections';
+import { PublishedVersionNotice } from '@/features/course-admin/course-publishing';
+import { courseArrivalNotice } from '@/features/course-admin/messages';
+import { CourseHeaderMeta, CourseSections } from '@/features/course-admin/course-sections';
 import { readAdminCourse, readCourseContent } from '@/lib/api/course-admin-server';
 import { getSession } from '@/lib/api/session';
 import { getMessages } from '@/lib/i18n';
@@ -26,7 +28,11 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 type Props = {
   params: Promise<{ courseId: string }>;
-  searchParams: Promise<{ edit?: string | string[] }>;
+  searchParams: Promise<{
+    edit?: string | string[];
+    notice?: string | string[];
+    refused?: string | string[];
+  }>;
 };
 
 /**
@@ -36,7 +42,8 @@ type Props = {
  */
 export default async function CourseContentPage({ params, searchParams }: Props) {
   const { courseId } = await params;
-  const { edit } = await searchParams;
+  const query = await searchParams;
+  const { edit } = query;
   const session = await getSession();
   if (session.demoContent) redirect(`/admin/courses/${encodeURIComponent(courseId)}/build`);
   if (!session.permissions.includes('course.read')) return <PermissionDenied headingLevel="h1" />;
@@ -77,7 +84,9 @@ export default async function CourseContentPage({ params, searchParams }: Props)
     );
   }
 
-  const title = course.data.draft?.title ?? c.title;
+  const title = course.data.title;
+  const published = content.ok && content.data.source.status === 'published';
+  const arrival = courseArrivalNotice(query, course.data);
   const notice =
     course.data.status === 'archived'
       ? cc.archivedReadOnly
@@ -89,12 +98,7 @@ export default async function CourseContentPage({ params, searchParams }: Props)
       <PageHeader
         title={title}
         description={cc.description}
-        meta={
-          <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-            <StatusBadge entity="course" status={course.data.status} />
-            <span>{c.owner(course.data.owner.displayName)}</span>
-          </span>
-        }
+        meta={<CourseHeaderMeta course={course.data} />}
         breadcrumbs={[
           { label: c.breadcrumb, href: '/admin/courses' },
           { label: title, href: `/admin/courses/${encodeURIComponent(courseId)}` },
@@ -103,10 +107,20 @@ export default async function CourseContentPage({ params, searchParams }: Props)
       />
       <div className="flex flex-col gap-6">
         <CourseSections courseId={courseId} current="content" />
+        {arrival ? (
+          <FocusedNotice key={arrival.message} message={arrival.message} tone={arrival.tone} />
+        ) : null}
+        {published ? (
+          <PublishedVersionNotice
+            course={course.data}
+            returnTo={`/admin/courses/${encodeURIComponent(courseId)}/content`}
+          />
+        ) : null}
         {content.ok ? (
           <ContentEditor
             courseId={courseId}
             initial={content.data}
+            // With no draft, the notice above names the published version; this line only says read-only.
             notice={notice}
             openLesson={typeof edit === 'string' ? edit : undefined}
           />

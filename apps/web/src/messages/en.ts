@@ -1329,10 +1329,14 @@ export const en = {
     conflictBody:
       'Your changes were not saved. Reload to see the latest version, then make your changes again.',
     reload: 'Reload the draft',
-    laterSteps:
-      'Preview, assessment, settings and publishing are added in the next slices. Nothing here is published yet.',
+    laterSteps: 'Changes are saved to the draft. Learners see them only after you publish.',
     sectionsLabel: 'Course sections',
-    sections: { basics: 'Basic information', content: 'Content', preview: 'Preview' },
+    sections: {
+      basics: 'Basic information',
+      content: 'Content',
+      preview: 'Preview',
+      publishing: 'Publishing',
+    },
     fields: {
       title: 'Course title',
       titleHelp: '3 to 120 characters.',
@@ -1442,6 +1446,122 @@ export const en = {
     },
     error: 'This lesson could not be loaded.',
   },
+  coursePublishing: {
+    title: 'Publishing',
+    description:
+      'Publish the draft as a new version, see earlier versions, and archive the course.',
+    loading: 'Loading publishing…',
+    versionMeta: (n: number) => `Version ${n} published`,
+    unpublishedChanges: 'Unpublished changes',
+    // The version a page shows when the course has no draft (D-141).
+    publishedNotice: (n: number) =>
+      `This is published version ${n}, read-only. Learners get this version.`,
+    publishedNoticeEdit: (n: number) =>
+      `This is published version ${n}, read-only. To change the course, choose Edit course: your changes go into a new draft, and learners keep version ${n} until you publish.`,
+    archivedNotice:
+      'This course is archived. Restore it on the Publishing page to change it again.',
+    archivedNoticeReader:
+      'This course is archived: no one can be newly enrolled, and it cannot be changed.',
+    archivedPublish: 'This course is archived. Restore it to edit or publish the draft.',
+    startDraft: 'Edit course',
+    startingDraft: 'Opening a draft…',
+    draftStarted: 'A new draft is open. Learners keep the published version until you publish.',
+    publishTitle: 'Publish',
+    noDraftBody: (n: number) => `No unpublished changes. Learners get version ${n}.`,
+    checkHeading: 'Before you can publish',
+    readyHeading: (n: number) => `Ready to publish as version ${n}`,
+    readyBody:
+      'Everything a learner needs is in place. A published version cannot be changed; later edits go into a new draft.',
+    issuesIntro: (count: number) =>
+      count === 1 ? 'Fix 1 problem to publish:' : `Fix ${count} problems to publish:`,
+    issue: {
+      summary_required: 'Add a summary.',
+      category_required: 'Choose a category.',
+      objective_required: 'Add at least one learning objective.',
+      lesson_required: 'Add at least one lesson.',
+      empty_module: (module: string) => `Module “${module}” has no lessons.`,
+      required_lesson_needed: 'Make at least one lesson required.',
+      lesson_text_missing: (lesson: string) => `Lesson “${lesson}” has no text.`,
+      lesson_url_missing: (lesson: string) => `Lesson “${lesson}” has no web address.`,
+      lesson_file_missing: (lesson: string) => `Lesson “${lesson}” has no file.`,
+      lesson_file_processing: (lesson: string) =>
+        `The file for lesson “${lesson}” is still being processed. Check again in a few minutes.`,
+      lesson_file_failed: (lesson: string) =>
+        `The file for lesson “${lesson}” could not be processed. Upload it again.`,
+      quiz_not_available: (lesson: string) =>
+        `Lesson “${lesson}” is a quiz. Quizzes cannot be published yet: remove it or replace it.`,
+    },
+    // The outline no longer has the module or lesson (removed since the list was read).
+    unknownModule: 'A module that was removed has no lessons. Check again.',
+    unknownLesson: 'A lesson that was removed needs attention. Check again.',
+    goToBasics: 'Go to basic information',
+    goToContent: 'Go to content',
+    goToLesson: 'Edit this lesson',
+    checkAgain: 'Check again',
+    checking: 'Checking…',
+    checked: (count: number) =>
+      count === 1 ? 'Checked: 1 problem left.' : `Checked: ${count} problems left.`,
+    olderShown: (count: number) =>
+      count === 1 ? '1 older version shown.' : `${count} older versions shown.`,
+    note: 'What changed (optional)',
+    noteHelp: 'Shown in the version history. Up to 500 characters, one line.',
+    noteInvalid: 'Use one line of up to 500 characters.',
+    publish: (n: number) => `Publish version ${n}`,
+    publishing: 'Publishing…',
+    confirmTitle: (n: number) => `Publish version ${n}?`,
+    confirmImpact: (n: number, first: boolean) =>
+      first
+        ? `Version ${n} becomes the course learners get. A published version cannot be changed; later edits go into a new draft.`
+        : `Version ${n} replaces version ${n - 1} for new learners; learners already enrolled keep their version. A published version cannot be changed.`,
+    published: (n: number) => `Version ${n} is published.`,
+    readerNote: 'Only a Tenant Admin can publish.',
+    discard: 'Discard changes',
+    discardTitle: 'Discard the draft?',
+    discardImpact: (n: number) =>
+      `Every change made since version ${n} is deleted: basic information and content. Version ${n} stays as it is. This cannot be undone.`,
+    discarded: (n: number) => `Draft discarded. The course is back to version ${n}.`,
+    historyTitle: 'Version history',
+    historyEmpty: 'No version has been published yet.',
+    historyLabel: 'Published versions, newest first',
+    columns: {
+      version: 'Version',
+      title: 'Title',
+      published: 'Published',
+      by: 'By',
+      note: 'What changed',
+    },
+    versionNumber: (n: number) => `Version ${n}`,
+    current: 'Current',
+    noNote: 'No note',
+    unknownPublisher: 'Unknown',
+    loadMore: 'Show older versions',
+    loadingMore: 'Loading…',
+    historyError: 'Older versions could not be loaded. Try again.',
+    statusTitle: 'Course status',
+    activeBody: 'Not archived: the course can be edited, published and assigned.',
+    archivedOn: (when: string) => `Archived on ${when}.`,
+    archivedReason: (reason: string) => `Reason: ${reason}`,
+    archive: 'Archive course',
+    archiveTitle: (title: string) => `Archive ${title}?`,
+    archiveImpact:
+      'No one can be newly enrolled, and the draft can no longer be edited or published. Learners already enrolled keep their progress and certificates. You can restore the course later.',
+    archived: 'Course archived.',
+    restore: 'Restore course',
+    restoreTitle: (title: string) => `Restore ${title}?`,
+    restoreImpact: 'The course can be edited, published and assigned again. Nothing else changes.',
+    restored: 'Course restored.',
+    reason: 'Reason',
+    reasonHelp: 'Recorded in the audit log. 3 to 500 characters.',
+    reasonError: 'Enter a reason of at least 3 characters.',
+    errors: {
+      issues: 'The draft changed and is not ready to publish. The list below is up to date.',
+      versionPublished: 'This version was already published. The page now shows the latest state.',
+      draftExists: 'This course already has a draft. The page now shows it.',
+      neverPublished: 'A course that was never published keeps its draft. Archive it instead.',
+      invalidState: 'The course status changed meanwhile. The page now shows the latest state.',
+      conflict: 'Someone else changed this draft meanwhile. The page now shows the latest version.',
+    },
+  },
   courseContent: {
     title: 'Content',
     description:
@@ -1449,7 +1569,7 @@ export const en = {
     readOnly: 'Only a Tenant Admin can change the content.',
     archivedReadOnly: 'This course is archived: its content can no longer be changed.',
     noDraftTitle: 'No draft to edit',
-    noDraftBody: 'This course has no draft. Editing a published course arrives with publishing.',
+    noDraftBody: 'This course has no draft and no published version.',
     totals: (modules: number, lessons: number, minutes: number) =>
       `${modules} ${modules === 1 ? 'module' : 'modules'} · ${lessons} ${lessons === 1 ? 'lesson' : 'lessons'}` +
       (minutes > 0 ? ` · ${minutes} min in total` : ''),

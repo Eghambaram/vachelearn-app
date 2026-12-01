@@ -5,6 +5,7 @@ import {
   CategoryView,
   CourseAdminListPage,
   CourseAdminView,
+  CourseVersionListPage,
   type CatalogItemListQuery,
   type CourseAdminListQuery,
   type CreateCourseBody,
@@ -73,6 +74,54 @@ export const createCourse = (body: CreateCourseBody, csrfToken: string) =>
 
 export const saveCourseDraft = (courseId: string, body: UpdateCourseDraftBody, csrfToken: string) =>
   call(`/courses/${id(courseId)}/draft`, { method: 'PATCH', body, csrfToken }, course);
+
+// ── Publishing, versions, archive (Slice 3.6; D-140–D-142) ─────────────────────────────────────────────────────────
+
+/** Publishes the draft (`versionId`) as the next version; the API re-checks D-140 and answers 422 with each problem. */
+export const publishCourseVersion = (
+  courseId: string,
+  versionId: string,
+  body: { version: number; note?: string | null },
+  csrfToken: string,
+) =>
+  call(
+    `/courses/${id(courseId)}/versions/${id(versionId)}/publish`,
+    { method: 'POST', body, csrfToken },
+    course,
+  );
+
+/** "Edit course": a new draft copied from the current published version (D-141). */
+export const startCourseDraft = (courseId: string, csrfToken: string) =>
+  call(`/courses/${id(courseId)}/draft`, { method: 'POST', body: {}, csrfToken }, course);
+
+/** "Discard changes": only when a published version exists (D-141). */
+export const discardCourseDraft = (courseId: string, version: number, csrfToken: string) =>
+  call(
+    `/courses/${id(courseId)}/draft${queryString({ version })}`,
+    { method: 'DELETE', csrfToken },
+    course,
+  );
+
+/** Archive or restore with a reason (D-142). */
+export const setCourseArchived = (
+  courseId: string,
+  archived: boolean,
+  reason: string,
+  csrfToken: string,
+) =>
+  call(
+    `/courses/${id(courseId)}/${archived ? 'archive' : 'restore'}`,
+    { method: 'POST', body: { reason }, csrfToken },
+    course,
+  );
+
+/** Older versions for the history ("Show older versions"). */
+export const listCourseVersions = (courseId: string, cursor: string, limit = 25) =>
+  call(
+    `/courses/${id(courseId)}/versions${queryString({ cursor, limit })}`,
+    { method: 'GET' },
+    (d) => CourseVersionListPage.parse(d),
+  );
 
 /** Uploads one file (D-131); the API checks its type from the contents and the kind's size limit (D-132). */
 export function uploadAsset(kind: AssetKind, file: File, csrfToken: string) {

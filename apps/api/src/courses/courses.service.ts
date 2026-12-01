@@ -332,6 +332,7 @@ export class CoursesService {
     return {
       id: row.id,
       slug: row.slug,
+      title: row.title,
       status: statusOf(row),
       owner: { membershipId: row.ownerMembershipId, displayName: row.owner.user.displayName },
       publishedVersion: publishedNumber(row),

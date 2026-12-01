@@ -51,7 +51,8 @@ function BreadcrumbLink({
     <Comp
       data-slot="breadcrumb-link"
       className={cn(
-        'rounded-sm underline-offset-4 transition-colors hover:text-foreground hover:underline',
+        // At least 24 px tall (WCAG 2.5.8) wherever the sticky top bar lands after a scroll (3.6b e2e at 360 px).
+        'inline-flex min-h-6 items-center rounded-sm underline-offset-4 transition-colors hover:text-foreground hover:underline',
         className,
       )}
       {...props}

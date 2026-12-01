@@ -126,3 +126,111 @@ export function lessonFileMessage(kind: 'video' | 'document') {
     return result.status === 422 ? e.fileFailed : authErrorMessage(result);
   };
 }
+
+/**
+ * Our sentences for refused publishing, draft and archive actions (Slice 3.6b, D-140–D-142). The page re-renders
+ * from the API afterwards, so each message says the page now shows the latest state.
+ */
+export function publishingErrorMessage(result: Failure): string {
+  const e = t.coursePublishing.errors;
+  // A 422 with D-140 codes: the draft changed after the list was read.
+  if (result.status === 422 && result.error.fieldErrors?.some((f) => f.field !== 'note')) {
+    return e.issues;
+  }
+  switch (result.error.code) {
+    case 'VERSION_PUBLISHED':
+      return e.versionPublished;
+    case 'DRAFT_EXISTS':
+      return e.draftExists;
+    case 'NEVER_PUBLISHED':
+      return e.neverPublished;
+    case 'INVALID_STATE':
+      return e.invalidState;
+    case 'CONFLICT':
+      return e.conflict;
+  }
+  return courseErrorMessage(result);
+}
+
+/** A publishing refusal that changes what the page shows: the page reloads with `?refused=` and says why (3.6b). */
+export type PublishingRefusal =
+  | 'issues'
+  | 'version-published'
+  | 'draft-exists'
+  | 'never-published'
+  | 'invalid-state'
+  | 'conflict'
+  | 'archived';
+
+const REFUSALS: Record<string, PublishingRefusal> = {
+  VERSION_PUBLISHED: 'version-published',
+  DRAFT_EXISTS: 'draft-exists',
+  NEVER_PUBLISHED: 'never-published',
+  INVALID_STATE: 'invalid-state',
+  CONFLICT: 'conflict',
+  COURSE_ARCHIVED: 'archived',
+};
+
+/** Null for refusals the page state does not explain (permission, support read-only, network): shown in place. */
+export function publishingRefusal(result: Failure): PublishingRefusal | null {
+  if (result.status === 422 && result.error.fieldErrors?.some((f) => f.field !== 'note')) {
+    return 'issues';
+  }
+  return REFUSALS[result.error.code] ?? null;
+}
+
+const refusalText = (key: string): string | null => {
+  const e = t.coursePublishing.errors;
+  const byKey: Record<PublishingRefusal, string> = {
+    issues: e.issues,
+    'version-published': e.versionPublished,
+    'draft-exists': e.draftExists,
+    'never-published': e.neverPublished,
+    'invalid-state': e.invalidState,
+    conflict: e.conflict,
+    archived: t.courseAdmin.errors.archived,
+  };
+  return (byKey as Record<string, string>)[key] ?? null;
+};
+
+/** Adds `name=value` to a course page address that may already carry a query (e.g. the preview's `?lesson=`). */
+export function withParam(path: string, name: string, value: string) {
+  return `${path}${path.includes('?') ? '&' : '?'}${name}=${encodeURIComponent(value)}`;
+}
+
+type NoticeCourse = {
+  status: 'draft' | 'published' | 'archived';
+  publishedVersion: number | null;
+  draft: unknown;
+};
+
+/**
+ * The message a course page shows on arrival from `?notice=` (a publishing action's result) or `?refused=`. A notice
+ * is shown only while it is still true of the course, so a reload, the back button or a shared link never shows a
+ * stale success (UX review 3.6b).
+ */
+export function courseArrivalNotice(
+  params: { notice?: string | string[]; refused?: string | string[] },
+  course: NoticeCourse,
+): { message: string; tone: 'success' | 'danger' } | null {
+  const p = t.coursePublishing;
+  const refused = typeof params.refused === 'string' ? refusalText(params.refused) : null;
+  if (refused) return { message: refused, tone: 'danger' };
+  const archived = course.status === 'archived';
+  const n = course.publishedVersion;
+  const success = (message: string) => ({ message, tone: 'success' as const });
+  switch (typeof params.notice === 'string' ? params.notice : undefined) {
+    case 'published':
+      return !archived && n !== null && !course.draft ? success(p.published(n)) : null;
+    case 'discarded':
+      return !archived && n !== null && !course.draft ? success(p.discarded(n)) : null;
+    case 'archived':
+      return archived ? success(p.archived) : null;
+    case 'restored':
+      return archived ? null : success(p.restored);
+    case 'draft-started':
+      return !archived && course.draft ? success(p.draftStarted) : null;
+    default:
+      return null;
+  }
+}

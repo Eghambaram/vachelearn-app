@@ -31,6 +31,7 @@ const COURSE = (
 ): CourseAdminView & { draft: CourseDraftView } => ({
   id: ID(1),
   slug: 'lockout-tagout',
+  title: 'Lockout tagout',
   status: 'draft' as const,
   owner: { membershipId: ID(9), displayName: 'Admin (Demo)' },
   publishedVersion: null,

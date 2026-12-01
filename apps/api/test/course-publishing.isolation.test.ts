@@ -461,6 +461,7 @@ describe('editing after publish (D-141)', () => {
     expect(await db.courseVersion.count({ where: { id: draft!.id } })).toBe(0);
     expect(await db.courseModule.count({ where: { courseVersionId: draft!.id } })).toBe(0);
     expect((await db.course.findUniqueOrThrow({ where: { id } })).title).toBe('Lockout tagout');
+    expect(after.title).toBe('Lockout tagout');
     const list = await (await as('adminA')).get('/api/v1/courses');
     expect((list.body as { data: { id: string; title: string }[] }).data[0]!.title).toBe(
       'Lockout tagout',

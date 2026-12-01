@@ -3,7 +3,9 @@ import {
   CourseAdminListPage,
   CourseAdminView,
   CourseContentView,
+  CourseVersionListPage,
   LessonDetailView,
+  PublishCheckView,
 } from '@vachelearn/contracts';
 import { queryString } from './browser';
 import type { CatalogKind } from './course-admin';
@@ -38,4 +40,16 @@ export const readLessonDetail = (courseId: string, lessonId: string) =>
   serverRead(
     `/courses/${encodeURIComponent(courseId)}/draft/lessons/${encodeURIComponent(lessonId)}`,
     (d) => LessonDetailView.parse(d),
+  );
+
+/** The draft's publishing problems (D-140) and the number it would get; 409 `NO_DRAFT` without a draft (3.6). */
+export const readPublishCheck = (courseId: string) =>
+  serverRead(`/courses/${encodeURIComponent(courseId)}/publish-check`, (d) =>
+    PublishCheckView.parse(d),
+  );
+
+/** Published versions, newest first (D-141). */
+export const readCourseVersions = (courseId: string) =>
+  serverRead(`/courses/${encodeURIComponent(courseId)}/versions?limit=25`, (d) =>
+    CourseVersionListPage.parse(d),
   );

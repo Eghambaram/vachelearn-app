@@ -1,13 +1,15 @@
 # Progress (imported into every Claude Code session — keep under ~80 lines)
 
 ## Current phase / slice
-**Phase 3 · People and content — slice 3.6a (publish, versions, archive: schema + API) committed (331a5f6), not pushed; 3.6b UI next.**
+**Phase 3 · People and content — slice 3.6b (publishing UI) built and verified, uncommitted. 3.6a pushed (331a5f6, CI green).**
 Phase 2 approved by the owner 2026-11-13 (exit gate be2af4e…462ba53, CI green); Phase 1 approved (a51d042).
 
 ## Last verified
-2026-11-27, Node v24.21.0, pnpm 12.8.1, Postgres 18 + Mailpit + RustFS 1.0.4, Next 16.4.6, 3.6a tree on 9a809ae:
-- `pnpm verify` exit 0: ignored-source, format, lint (0 errors, 2 old warnings), typecheck, contracts 72, web 816,
-  api 678 (incl. the isolation suite), build. E2E not run for 3.6a (no UI change); CI on 9a809ae: 287 e2e passed.
+2026-11-30, Node v24.21.0, pnpm 12.8.1, Postgres 18 + Mailpit + RustFS 1.0.4, Next 16.4.6, 3.6b tree on 2461d1d:
+- `pnpm verify` exit 0: ignored-source, format, lint (0 errors, 2 old warnings), typecheck, contracts 72, web 855,
+  api 678 (incl. the isolation suite), build.
+- `pnpm test:e2e`: 287 passed, 2 failed (auth.spec wrong-password/reset, seed-roles Branch Admin sign-in — sign-in
+  redirects, not 3.6b code); those two specs rerun alone: 29 passed. CI on 2461d1d (3.6a): green.
 
 ## Done in this phase
 Phase 1: `docs/progress-log/2026-10.md` (approved 2026-10-26, a51d042). Phase 2 (2.1–2.6c, client demo, exit gate,
@@ -19,21 +21,21 @@ approved 2026-11-13): `docs/progress-log/2026-11.md`.
   preview (9a809ae, CI green). Detail: progress log.
 
 ## In progress / uncommitted
-- Committed, not pushed: slice 3.6a (D-022, D-140–D-142 Confirmed 2026-11-27): migration `20261127060000_course_publishing`
-  (`courses.current_published_version_id`, `course_versions.version_note`, pointer + archived-freeze triggers),
-  `contracts/course-publishing.ts` (shared `coursePublishIssues`), `courses/course-publishing.service.ts` + 7 routes
-  (publish-check, versions, publish, Edit course, discard, archive, restore), content reads fall back to the current
-  published version, list filters use it. Tests: `course-publishing.isolation.test.ts` (28) + 14 generated route-rule checks. Isolation audit: 0
-  High; race fixed (`FOR SHARE`), other Lows recorded in D-141/D-142. Docs: DECISIONS, DOMAIN_MODEL, API, matrix.
+- Slice 3.6b (verified, not committed): Publishing page `/admin/courses/[id]/publishing` (checklist with "Go to …"
+  links, note, Publish version N, Discard changes, version history, Archive/Restore with reason), `CourseHeaderMeta`,
+  `PublishedVersionNotice` + "Edit course" on Basic information/Content/Preview, `?notice=`/`?refused=` focused
+  results; `CourseAdminView.title`; breadcrumb links ≥ 24 px. Files: `features/course-admin/course-publishing.tsx`
+  (+ test), `course-sections.tsx`, `messages.ts`, the four course pages, `components/focused-notice.tsx`,
+  `components/ui/breadcrumb.tsx`, `messages/en.ts`, `lib/api/course-admin{,-server}.ts`, e2e
+  `course-publishing.spec.ts`, UI spec row 22. UX review: 3 High + 6 Medium fixed. Detail: progress log 2026-11.
 
 ## Next step
-Push 3.6a (owner's call). Then 3.6b UI: course header status/version, Publish checklist (from
-`/publish-check`, "Go to …" links, note, confirm), Edit course / Discard changes, version history, archive/restore
-dialogs, "Published version N" label on Content/preview when no draft; e2e create → publish v1 → edit → v2 →
-archive → restore; UX review. Phase 4: D-125 reach on group fan-out; refuse enrolment in archived courses (D-142).
+Commit 3.6b (owner's call), push, watch CI. Then 3.7 Catalog (`prompts/phase-3-people-content.md` §3.7): only
+the current published version of non-archived courses is listed (D-141, D-142). Phase 4: D-125 reach on group fan-out; refuse enrolment in archived courses (D-142).
 
 ## Blocked on owner
 - Confirm D-064 (logo lockup, "Vache" wordmark vs "VacheLearn" product name).
+- Confirm D-011 (enrolled learners stay on their version; the 3.6b publish confirmation says so).
 - Review D-070 (resume = first unfinished lesson vs last opened); decide D-076 (verifying suspended tenants'
   certificates).
 - Phase 2: review D-080, D-088, D-090, D-095, decide D-099, and the matrix split note (PSA `saved_report.manage`) ·
@@ -44,8 +46,9 @@ archive → restore; UX review. Phase 4: D-125 reach on group fan-out; refuse en
   that the production bucket is private (Phase 7); an asset `purpose` before any second kind of image, document or video
   upload exists (else a `course.update` holder could expose it as a cover or lesson file, D-133, D-138); the upload cap is per API process; a real video
   provider must bind refs to the tenant (D-006).
-- 3.6a interim: with no draft, the Content page and preview show the published version read-only without a label
-  until 3.6b. The 3.6 migration was edited after local apply (race fix); local DBs were patched in place — a fresh
+- 3.6b reviews, logged: the publish confirmation does not repeat the note; issue links share names ("Edit this lesson")
+  and "Go to basic information" lands at the page top, not the field; confirmation copy "enrolled learners keep their
+  version" rests on D-011 (still Proposed); archive impact has no counts until Phase 4. The 3.6 migration was edited after local apply (race fix); local DBs were patched in place — a fresh
   `db:reset` needs the owner's confirmation (`VL_ALLOW_DB_RESET=1`).
 - Dev-only audit findings (not in `--prod`): `effect` ≤ 3.22.0 via the Prisma CLI (GHSA-7589-6fvf-x4pw, high),
   `minimatch` < 11.0.1 via ESLint (GHSA-g3hv-75wg-m249) — take with the next Prisma/ESLint bump.

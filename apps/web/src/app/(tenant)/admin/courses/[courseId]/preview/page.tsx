@@ -7,9 +7,11 @@ import { ErrorState } from '@/components/error-state';
 import { PageHeader } from '@/components/page-header';
 import { PermissionDenied } from '@/components/permission-denied';
 import { ReloadButton } from '@/components/reload-button';
-import { StatusBadge } from '@/components/status-badge';
+import { FocusedNotice } from '@/components/focused-notice';
 import { CoursePreview, previewOrder } from '@/features/course-admin/course-preview';
-import { CourseSections } from '@/features/course-admin/course-sections';
+import { PublishedVersionNotice } from '@/features/course-admin/course-publishing';
+import { courseArrivalNotice, withParam } from '@/features/course-admin/messages';
+import { CourseHeaderMeta, CourseSections } from '@/features/course-admin/course-sections';
 import {
   readAdminCourse,
   readCourseContent,
@@ -29,7 +31,11 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 type Props = {
   params: Promise<{ courseId: string }>;
-  searchParams: Promise<{ lesson?: string | string[] }>;
+  searchParams: Promise<{
+    lesson?: string | string[];
+    notice?: string | string[];
+    refused?: string | string[];
+  }>;
 };
 
 /**
@@ -58,7 +64,8 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
 
 export default async function CoursePreviewPage({ params, searchParams }: Props) {
   const { courseId } = await params;
-  const { lesson: wanted } = await searchParams;
+  const query = await searchParams;
+  const { lesson: wanted } = query;
   const session = await getSession();
   if (session.demoContent) redirect(`/admin/courses/${encodeURIComponent(courseId)}/build`);
   if (!session.permissions.includes('course.read')) return <PermissionDenied headingLevel="h1" />;
@@ -99,7 +106,9 @@ export default async function CoursePreviewPage({ params, searchParams }: Props)
     );
   }
 
-  const title = course.data.draft?.title ?? c.title;
+  const title = course.data.title;
+  const arrival = courseArrivalNotice(query, course.data);
+  const previewPath = `/admin/courses/${encodeURIComponent(courseId)}/preview`;
   let body: React.ReactNode;
   if (!content.ok) {
     body = (
@@ -153,12 +162,7 @@ export default async function CoursePreviewPage({ params, searchParams }: Props)
       <PageHeader
         title={title}
         description={p.description}
-        meta={
-          <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-            <StatusBadge entity="course" status={course.data.status} />
-            <span>{c.owner(course.data.owner.displayName)}</span>
-          </span>
-        }
+        meta={<CourseHeaderMeta course={course.data} />}
         breadcrumbs={[
           { label: c.breadcrumb, href: '/admin/courses' },
           { label: title, href: `/admin/courses/${encodeURIComponent(courseId)}` },
@@ -167,6 +171,18 @@ export default async function CoursePreviewPage({ params, searchParams }: Props)
       />
       <div className="flex flex-col gap-6">
         <CourseSections courseId={courseId} current="preview" />
+        {arrival ? (
+          <FocusedNotice key={arrival.message} message={arrival.message} tone={arrival.tone} />
+        ) : null}
+        {content.ok && content.data.source.status === 'published' ? (
+          <PublishedVersionNotice
+            course={course.data}
+            // Stay on the lesson being previewed (UX review 3.6b).
+            returnTo={
+              typeof wanted === 'string' ? withParam(previewPath, 'lesson', wanted) : previewPath
+            }
+          />
+        ) : null}
         {body}
       </div>
     </>

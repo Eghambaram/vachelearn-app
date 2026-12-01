@@ -6,9 +6,11 @@ import { ErrorState } from '@/components/error-state';
 import { PageHeader } from '@/components/page-header';
 import { PermissionDenied } from '@/components/permission-denied';
 import { ReloadButton } from '@/components/reload-button';
-import { StatusBadge } from '@/components/status-badge';
+import { FocusedNotice } from '@/components/focused-notice';
 import { CourseBasics, NewCourse } from '@/features/course-admin/course-forms';
-import { CourseSections } from '@/features/course-admin/course-sections';
+import { PublishedVersionNotice } from '@/features/course-admin/course-publishing';
+import { courseArrivalNotice } from '@/features/course-admin/messages';
+import { CourseHeaderMeta, CourseSections } from '@/features/course-admin/course-sections';
 import { readAdminCourse, readCatalogItems } from '@/lib/api/course-admin-server';
 import { getSession } from '@/lib/api/session';
 import { getMessages } from '@/lib/i18n';
@@ -23,14 +25,18 @@ export const dynamic = 'force-dynamic';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-type Props = { params: Promise<{ courseId: string }> };
+type Props = {
+  params: Promise<{ courseId: string }>;
+  searchParams: Promise<{ notice?: string | string[]; refused?: string | string[] }>;
+};
 
 /**
  * A real course (Slice 3.3): `new` creates one; otherwise its header and draft basics. A course the caller cannot see is
  * "not found" (the API answers 404). Demo sessions and demo-content tenants keep the Phase 1 builder.
  */
-export default async function CoursePage({ params }: Props) {
+export default async function CoursePage({ params, searchParams }: Props) {
   const { courseId } = await params;
+  const query = await searchParams;
   const session = await getSession();
   if (session.demoContent) redirect(`/admin/courses/${encodeURIComponent(courseId)}/build`);
   const perms = new Set(session.permissions);
@@ -90,23 +96,24 @@ export default async function CoursePage({ params }: Props) {
         readCatalogItems('tag', { status: 'active', limit: '100' }),
       ])
     : [null, null];
-  const title = course.draft?.title ?? c.title;
+  const title = course.title;
+  const arrival = courseArrivalNotice(query, course);
   return (
     <>
       <PageHeader
         title={title}
         description={c.detailDescription(course.slug)}
-        meta={
-          <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-            <StatusBadge entity="course" status={course.status} />
-            <span>{c.owner(course.owner.displayName)}</span>
-          </span>
-        }
+        meta={<CourseHeaderMeta course={course} />}
         breadcrumbs={[{ label: c.breadcrumb, href: '/admin/courses' }, { label: title }]}
       />
       <div className="flex flex-col gap-6">
         <CourseSections courseId={course.id} current="basics" />
-        <p className="text-sm text-muted-foreground">{c.laterSteps}</p>
+        {arrival ? (
+          <FocusedNotice key={arrival.message} message={arrival.message} tone={arrival.tone} />
+        ) : null}
+        {course.draft && course.status !== 'archived' ? (
+          <p className="text-sm text-muted-foreground">{c.laterSteps}</p>
+        ) : null}
         {course.draft ? (
           <CourseBasics
             course={{ ...course, draft: course.draft }}
@@ -114,7 +121,7 @@ export default async function CoursePage({ params }: Props) {
             tags={tags?.ok ? tags.data.data : []}
           />
         ) : (
-          <p>{c.noDraft}</p>
+          <PublishedVersionNotice course={course} returnTo={`/admin/courses/${course.id}`} />
         )}
       </div>
     </>
