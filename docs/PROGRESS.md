@@ -1,15 +1,17 @@
 # Progress (imported into every Claude Code session — keep under ~80 lines)
 
 ## Current phase / slice
-**Phase 3 · People and content — slice 3.7a (catalog API) built and verified, uncommitted. 3.6b pushed (e1cead6, CI green).**
+**Phase 3 · People and content — slice 3.7b (catalog UI) done, uncommitted; 3.7a pushed (25f3708, CI green).**
 Phase 2 approved by the owner 2026-11-13 (exit gate be2af4e…462ba53, CI green); Phase 1 approved (a51d042).
 
 ## Last verified
-2026-12-01, Node v24.21.0, pnpm 12.8.1, Postgres 18 + Mailpit + RustFS 1.0.4, Next 16.4.6, 3.7a tree on e1cead6:
-- Each gate run on its own: ignored-source, format, lint (0 errors, 2 old warnings), typecheck, contracts 72, web
-  855, api 704 (incl. the isolation suite), build — all exit 0. `pnpm verify` itself failed twice on web component
-  timeouts (3, then 6, in unrelated files; load average ~13) — see Known issues. E2E not run (no UI change).
-- CI on e1cead6 (3.6b): green (verify + e2e, 12m35s).
+2026-12-02, Node v24.21.0, pnpm 12.8.1, Postgres 18 + Mailpit + RustFS 1.0.4, Next 16.4.6, 3.7b tree on 25f3708,
+gates one after another with nothing else running:
+- ignored-source, format, lint (0 errors, 2 old warnings), typecheck, build — exit 0; contracts 72 passed; api 707
+  passed, 1 failed (`password-links.test.ts` reset hook timeout under load; alone 18 passed); web 876 passed, 1 failed
+  (`group-members.test.tsx` flake — fixed, then 6/6 four times); e2e `course-catalog.spec.ts` desktop + 360: 3 passed.
+  Full e2e suite not run for 3.7b.
+- CI on 25f3708 (3.7a): green (Verify + E2E, 14m4s).
 
 ## Done in this phase
 Phase 1: `docs/progress-log/2026-10.md` (approved 2026-10-26, a51d042). Phase 2 (2.1–2.6c, client demo, exit gate,
@@ -18,22 +20,21 @@ approved 2026-11-13): `docs/progress-log/2026-11.md`.
   storage, assets, course cover (491ac80; CI fix 7d757bd) · 3.5a outline API (4c0cca3) · Next 16.4.6 (812ed8b) ·
   demo dry run (6c534c3) · 3.5b content editor: Content page, outline editing, lesson panel with uploads,
   move buttons, "Move to module", drag (D-139; `@atlaskit/pragmatic-drag-and-drop` 4.0.0) (f8f8427) · 3.5c course
-  preview (9a809ae, CI green) · 3.6a publishing API (331a5f6) · 3.6b publishing UI (e1cead6, CI green). Detail:
-  progress log.
+  preview (9a809ae, CI green) · 3.6a publishing API (331a5f6) · 3.6b publishing UI (e1cead6, CI green) · 3.7a catalog
+  API (25f3708, CI green). Detail: progress log.
 
 ## In progress / uncommitted
-- Slice 3.7a (D-143–D-145 Confirmed 2026-12-01; verified, not committed): `contracts/catalog.ts`,
-  `catalog/catalog-courses.{service,controller}.ts` (`GET /catalog/courses`, `/:id`, `/:id/cover`, `catalog.browse`),
-  `AssetsService.coverAccess` (cover-only, one query), draft `visibility` (contracts, `courses.service.ts`), tests
-  `catalog.isolation.test.ts` (20) + 6 generated route checks. Isolation audit: 0 High/Medium; Lows fixed or logged.
-  Docs: DECISIONS, API, matrix note, DOMAIN_MODEL. Also uncommitted: the 3.6b PROGRESS/log commit-hash edit.
+- Slice 3.7b (catalog UI), all gates above, not committed: `GET /catalog/courses/filters` (+ tests), web
+  `lib/api/catalog-courses{,-server}.ts`, `features/catalog/{catalog-query.ts,course-catalog.tsx,catalog-course-detail.tsx}`,
+  `/learn/catalog` pages + `loading.tsx`, visibility radios in `course-forms.tsx`, visibility in the publish
+  confirmation, `FilterBar` focus after Clear, e2e `course-catalog.spec.ts`, docs (API, UI spec note). Isolation audit
+  0 High/Medium; UX review 0 High, 6 Medium fixed. Detail: `docs/progress-log/2026-12.md`.
 
 ## Next step
-Commit 3.7a (owner's call). Then 3.7b UI: `/learn/catalog` (search + filters in the URL, cards with covers via
-`/catalog/courses/:id/cover`, "Show more", loading/empty/error/permission states), `/learn/catalog/[id]` detail
-("Ask your manager to assign this course", no Enrol — D-046), visibility field in Basic information and in the publish
-confirmation; demo catalog stays for demo tenants; e2e (catalog course found and filtered by a learner, assigned-only
-hidden, archive removes it; desktop + 360 px, axe); UX review. Phase 4: D-125 reach on group fan-out; refuse
+Commit 3.7b (owner's call); before pushing, run the full e2e suite once (`FilterBar` changed for every list). Then
+slice 3.8 tenant branding (`prompts/phase-3-people-content.md`: logo via StorageService, primary colour with a 4.5:1
+contrast guard, audited, used by the shell/public catalog/certificates), then the Phase 3 exit gate (isolation specs,
+e2e invite → accept → publish v1 → learner sees it, `qa-verifier`). Phase 4: D-125 reach on group fan-out; refuse
 enrolment in archived courses (D-142).
 
 ## Blocked on owner
@@ -49,19 +50,14 @@ enrolment in archived courses (D-142).
   that the production bucket is private (Phase 7); an asset `purpose` before any second kind of image, document or video
   upload exists (else a `course.update` holder could expose it as a cover or lesson file, D-133, D-138; since 3.7 a cover reaches every `catalog.browse` holder, isolation audit 3.7a); the upload cap is per API process; a real video
   provider must bind refs to the tenant (D-006).
-- 3.6b reviews, logged: the publish confirmation does not repeat the note; issue links share names ("Edit this lesson")
-  and "Go to basic information" lands at the page top, not the field; confirmation copy "enrolled learners keep their
-  version" rests on D-011 (still Proposed); archive impact has no counts until Phase 4. The 3.6 migration was edited after local apply (race fix); local DBs were patched in place — a fresh
-  `db:reset` needs the owner's confirmation (`VL_ALLOW_DB_RESET=1`).
 - Dev-only audit findings (not in `--prod`): `effect` ≤ 3.22.0 via the Prisma CLI (GHSA-7589-6fvf-x4pw, high),
   `minimatch` < 11.0.1 via ESLint (GHSA-g3hv-75wg-m249) — take with the next Prisma/ESLint bump.
-- 3.5c reviews, logged: a broken PDF is found only in the new tab (the asset route's error; a HEAD check or an error
-  page would surface it in the preview); at `lg` the outline is drawn left but reached after the lesson by keyboard;
-  video captions (no caption files exist yet — the video slice). 3.5b logged: discard prompt for unsaved panel edits
-  and orphaned uploads, busy state during a change, controls active after a 409, read-only reason from the API.
-- 3.7a audit, logged: the catalog shows archived categories/tags still on a published version and filters by them
-  (consistent with frozen versions, D-141).
-- Older review Lows logged, not fixed (3.3, 3.5a, Phase 2 gate, exit gate, 2.3d, 3.2, certificate preview URL, 2.1 rate limits,
+- 3.7a/3.7b audits, logged: the catalog shows archived categories/tags still on a published version and offers them
+  as filters (consistent with frozen versions, D-141). 3.7b UX, logged: select triggers render empty before
+  hydration (L4), the Published date uses the default zone not the tenant's (L6), optional sr-only "Courses" h2 (L3).
+- Subagent reviewers must not run tests or servers on `vachelearn_test` while gates run (3.7b UX review did, and
+  spoiled two gate runs). Say so in their prompts.
+- Older review Lows logged, not fixed (3.5b, 3.5c, 3.6b in `2026-12.md`; 3.3, 3.5a, Phase 2 gate, exit gate, 2.3d, 3.2, certificate preview URL, 2.1 rate limits,
   Phase 5 export rules): `docs/progress-log/2026-11.md` "Logged review Lows (moved from PROGRESS)".
 - Screen-reader-only name suffix written as `<span className="sr-only"> {name}</span>` loses the space in name
   computation ("AddAsha"): fixed in groups; ~10 earlier components (invitation-list, person-branches, learner

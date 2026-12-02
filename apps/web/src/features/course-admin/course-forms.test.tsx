@@ -241,12 +241,38 @@ describe('CourseBasics', () => {
     expect(screen.getByText('No cover image.')).toBeInTheDocument();
   });
 
+  it('sets who can find the course (D-144): two named choices, saved with the draft', async () => {
+    const calls = api([
+      ['/auth/me', { status: 200, body: SESSION }],
+      [
+        `/courses/${ID(1)}/draft`,
+        { status: 200, body: COURSE({ draft: { ...DRAFT, version: 4, visibility: 'catalog' } }) },
+      ],
+    ]);
+    render(<CourseBasics course={COURSE()} categories={[]} tags={[]} />);
+    const user = userEvent.setup({ delay: null });
+    const group = screen.getByRole('group', { name: 'Who can find this course' });
+    expect(group).toHaveAccessibleDescription(/publishing a new version/);
+    expect(screen.getByRole('radio', { name: 'Assigned learners only' })).toBeChecked();
+    const catalog = screen.getByRole('radio', { name: 'Show in the catalog' });
+    expect(catalog).toHaveAccessibleDescription(/Everyone in the organisation/);
+    await user.click(catalog);
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+    expect(await screen.findByText('Draft saved.')).toBeInTheDocument();
+    expect(calls.find((c) => c.method === 'PATCH')!.body).toEqual({
+      version: 3,
+      visibility: 'catalog',
+    });
+    expect(screen.getByRole('radio', { name: 'Show in the catalog' })).toBeChecked();
+  });
+
   it('is read-only for course readers who cannot edit (D-127)', () => {
     api([]);
     render(<CourseBasics course={COURSE({ canEdit: false })} categories={[]} tags={[]} />);
     expect(screen.getByText('Only a Tenant Admin can edit this draft.')).toBeInTheDocument();
     expect(screen.getByLabelText(/Course title/)).toBeDisabled();
     expect(screen.queryByRole('button', { name: 'Save draft' })).not.toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Show in the catalog' })).toBeDisabled();
   });
 });
 

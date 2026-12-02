@@ -364,7 +364,9 @@ export function PublishPanel({
               </Button>
             }
             title={p.confirmTitle(n)}
-            impact={p.confirmImpact(n, course.publishedVersion === null)}
+            impact={`${p.confirmImpact(n, course.publishedVersion === null)} ${
+              p.confirmVisibility[course.draft?.visibility ?? 'assigned_only']
+            }`}
             confirmLabel={p.publish(n)}
             onCloseAutoFocus={(event) => {
               // The API refused the note: focus the field, whose error is linked to it.

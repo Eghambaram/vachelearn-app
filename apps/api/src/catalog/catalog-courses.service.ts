@@ -3,6 +3,7 @@ import {
   CATALOG_DURATION_BOUNDS,
   type CatalogCourseCard,
   type CatalogCourseDetail,
+  type CatalogFilterOptions,
   type CatalogCoursePage,
   CatalogCourseQuery,
   type AssetAccessView,
@@ -89,6 +90,9 @@ function card(row: CardRow): CatalogCourseCard {
   };
 }
 
+/** Filter menus are bounded (CLAUDE.md lists); far above a real tenant's categories or tags. */
+const FILTER_OPTIONS_MAX = 500;
+
 @Injectable()
 export class CatalogCoursesService {
   constructor(
@@ -173,6 +177,32 @@ export class CatalogCoursesService {
             : null,
       },
     };
+  }
+
+  /**
+   * The categories and tags that visible courses carry (D-143): never one only a hidden course uses. Each list is
+   * capped (a menu, not a report); a tenant past the cap still filters by search.
+   */
+  async filters(ctx: RequestContext): Promise<CatalogFilterOptions> {
+    const tenantId = tenantOf(ctx);
+    const [categories, tags] = await Promise.all([
+      this.prisma.category.findMany({
+        where: { tenantId, versions: { some: visible(tenantId) } },
+        select: { id: true, name: true },
+        orderBy: [{ name: 'asc' }, { id: 'asc' }],
+        take: FILTER_OPTIONS_MAX,
+      }),
+      this.prisma.tag.findMany({
+        where: {
+          tenantId,
+          versions: { some: { tenantId, version: visible(tenantId) } },
+        },
+        select: { id: true, name: true },
+        orderBy: [{ name: 'asc' }, { id: 'asc' }],
+        take: FILTER_OPTIONS_MAX,
+      }),
+    ]);
+    return { categories, tags };
   }
 
   async detail(ctx: RequestContext, courseId: string): Promise<CatalogCourseDetail> {

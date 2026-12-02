@@ -250,6 +250,75 @@ export const en = {
     selfEnrolOnly: 'Only learners enrol themselves. Admins assign courses from Courses.',
     notFound: 'This course is not in the catalog.',
   },
+  // The real tenant catalog (Slice 3.7b; D-143–D-145). The demo catalog above stays for demo tenants (D-110).
+  courseCatalog: {
+    title: 'Course catalog',
+    description:
+      'Courses your organisation offers to everyone. To take one, ask your manager to assign it to you.',
+    loading: 'Loading the catalog…',
+    loadingCourse: 'Loading the course…',
+    searchLabel: 'Search courses',
+    searchPlaceholder: 'Title or topic',
+    category: 'Category',
+    tag: 'Tag',
+    level: 'Level',
+    format: 'Format',
+    language: 'Language',
+    duration: 'Duration',
+    sort: 'Sort by',
+    filtersToggle: (n: number) => (n > 0 ? `Filters (${n})` : 'Filters'),
+    any: 'Any',
+    durations: {
+      max15: 'Up to 15 min',
+      max60: '15 min to 1 hour',
+      max240: '1 to 4 hours',
+      over240: 'Over 4 hours',
+    },
+    sorts: { title: 'Title (A–Z)', newest: 'Newest first' },
+    results: (count: number, more: boolean) =>
+      more
+        ? `Showing ${count} courses. More are available.`
+        : count === 1
+          ? '1 course.'
+          : `${count} courses.`,
+    showMore: 'Show more courses',
+    loadingMore: 'Loading…',
+    loadError: 'The courses could not be loaded. Try again.',
+    tryAgain: 'Try again',
+    emptyTitle: 'No courses in the catalog yet',
+    emptyBody:
+      'Courses your organisation shows to everyone appear here. Courses assigned to you appear in My learning.',
+    noMatchTitle: 'No courses match',
+    noMatchBody: 'Try another word or clear the filters.',
+    durationNotSet: 'Duration not set',
+    lessons: (count: number) => (count === 1 ? '1 lesson' : `${count} lessons`),
+    modules: (count: number) => (count === 1 ? '1 module' : `${count} modules`),
+    backToCatalog: 'Back to the catalog',
+    aboutTitle: 'About this course',
+    outcomesTitle: 'What you will learn',
+    audienceTitle: 'Who it is for',
+    prerequisitesTitle: 'Before you start',
+    outlineTitle: 'Course outline',
+    outlineModule: (n: number, title: string) => `Module ${n}: ${title}`,
+    optional: 'Optional',
+    detailsTitle: 'Course details',
+    details: {
+      category: 'Category',
+      level: 'Level',
+      format: 'Format',
+      language: 'Language',
+      duration: 'Duration',
+      tags: 'Tags',
+      version: 'Version',
+      published: 'Published',
+    },
+    notSet: 'Not set',
+    versionNumber: (n: number) => `Version ${n}`,
+    askManager:
+      'To take this course, ask your manager to assign it to you. It then appears in My learning.',
+    notFoundTitle: 'This course is not in the catalog',
+    notFoundBody: 'It may have been removed, or it is offered only to assigned learners.',
+  },
   myLearning: {
     title: 'My learning',
     description: 'Every course assigned to you or that you enrolled in, most urgent first.',
@@ -1360,6 +1429,19 @@ export const en = {
       objectivesHelp: 'One per line, up to 20.',
       audience: 'Audience',
       prerequisites: 'Prerequisites',
+      visibility: 'Who can find this course',
+      visibilityHelp:
+        'Applies to the published version. Changing it later means publishing a new version.',
+      visibilityOptions: {
+        assigned_only: {
+          label: 'Assigned learners only',
+          help: 'Not in the catalog. Learners get it when it is assigned to them.',
+        },
+        catalog: {
+          label: 'Show in the catalog',
+          help: 'Everyone in the organisation can find it in the course catalog.',
+        },
+      },
       archivedOption: (name: string) => `${name} (archived)`,
       cover: 'Cover image',
       coverHelp: 'PNG, JPEG or WebP, up to 5 MB. Shown in course lists.',
@@ -1514,6 +1596,11 @@ export const en = {
         ? `Version ${n} becomes the course learners get. A published version cannot be changed; later edits go into a new draft.`
         : `Version ${n} replaces version ${n - 1} for new learners; learners already enrolled keep their version. A published version cannot be changed.`,
     published: (n: number) => `Version ${n} is published.`,
+    // D-143, D-144: who finds the version once published.
+    confirmVisibility: {
+      catalog: 'It will be shown in the course catalog to everyone in the organisation.',
+      assigned_only: 'It will not be in the catalog: learners get it when it is assigned to them.',
+    },
     readerNote: 'Only a Tenant Admin can publish.',
     discard: 'Discard changes',
     discardTitle: 'Discard the draft?',

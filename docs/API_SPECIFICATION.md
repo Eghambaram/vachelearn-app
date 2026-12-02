@@ -264,6 +264,9 @@ handler declares both or neither, or when a `platform/**` route names a tenant p
   module titles with lesson title, type, required and duration — never lesson text, addresses or file ids (D-145).
 - Cover: 302 to a 5-minute signed link (`Cache-Control: no-store`, `Referrer-Policy: no-referrer`) for the cover of a
   visible course's current version; no cover or not visible → 404. The asset routes stay course readers' (D-133).
+- `GET /catalog/courses/filters` (3.7b, `catalog.browse`): `{ categories, tags }` — the `{ id, name }` of every
+  category and tag on at least one visible course, by name; never one only a hidden, draft or archived course uses, and
+  never another tenant's. Learners cannot read the category and tag lists themselves, so the catalog's menus use this.
 - Visibility is a draft field (`visibility`: `assigned_only` default, or `catalog`) on `PATCH /courses/:id/draft`,
   audited with the other basics, copied by Edit course and frozen when published (D-144).
 

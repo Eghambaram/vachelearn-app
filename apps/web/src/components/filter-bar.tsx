@@ -40,6 +40,7 @@ export function FilterBar({
   className,
 }: FilterBarProps) {
   const searchId = React.useId();
+  const searchRef = React.useRef<HTMLInputElement>(null);
   const applied = activeCount > 0 || Boolean(search?.value);
   return (
     <div
@@ -56,6 +57,7 @@ export function FilterBar({
               className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
             />
             <Input
+              ref={searchRef}
               id={searchId}
               type="search"
               value={search.value}
@@ -72,7 +74,14 @@ export function FilterBar({
           {activeCount > 0 ? (
             <span className="text-sm text-muted-foreground">{t.filterBar.active(activeCount)}</span>
           ) : null}
-          <Button variant="ghost" onClick={onClear}>
+          <Button
+            variant="ghost"
+            onClick={() => {
+              onClear();
+              // The button goes once nothing is applied: keep focus in the bar, on the search box (else the bar).
+              searchRef.current?.focus();
+            }}
+          >
             <X aria-hidden="true" />
             {t.filterBar.clear}
           </Button>

@@ -9,6 +9,7 @@ import {
   type CourseAdminView,
   type CourseDraftView,
   type CourseLevel,
+  type CourseVisibility,
   type DeliveryMode,
   type TagView,
   type UpdateCourseDraftBody,
@@ -157,6 +158,8 @@ type Basics = {
   coverAssetId: string | null;
   /** The cover's file name, for the screen-reader text and the "not saved yet" note. */
   coverName: string | null;
+  /** D-143, D-144: who finds the published version. */
+  visibility: CourseVisibility;
 };
 
 function basicsOf(d: CourseDraftView): Basics {
@@ -175,6 +178,7 @@ function basicsOf(d: CourseDraftView): Basics {
     prerequisites: d.prerequisites ?? '',
     coverAssetId: d.cover?.id ?? null,
     coverName: d.cover?.fileName ?? null,
+    visibility: d.visibility,
   };
 }
 
@@ -203,6 +207,7 @@ function changes(saved: Basics, now: Basics): Omit<UpdateCourseDraftBody, 'versi
   if (lines(now.objectives).join('\n') !== lines(saved.objectives).join('\n'))
     out.objectives = lines(now.objectives);
   if (now.coverAssetId !== saved.coverAssetId) out.coverAssetId = now.coverAssetId;
+  if (now.visibility !== saved.visibility) out.visibility = now.visibility;
   const a = [...now.tagIds].sort().join();
   if (a !== [...saved.tagIds].sort().join()) out.tagIds = now.tagIds;
   return out;
@@ -577,6 +582,11 @@ export function CourseBasics({
               />
             )}
           </FormField>
+          <VisibilityField
+            value={values.visibility}
+            onChange={(v) => set('visibility', v)}
+            disabled={!editable}
+          />
         </fieldset>
         {editable ? (
           <div className="md:col-span-2">
@@ -704,5 +714,54 @@ function CoverField({
         )}
       </FormField>
     </div>
+  );
+}
+
+/** D-143, D-144: two choices with what each means; native radios, so arrow keys and the group name work everywhere. */
+function VisibilityField({
+  value,
+  onChange,
+  disabled,
+}: {
+  value: CourseVisibility;
+  onChange: (value: CourseVisibility) => void;
+  disabled: boolean;
+}) {
+  const id = React.useId();
+  return (
+    <fieldset className="flex flex-col gap-2 md:col-span-2" aria-describedby={`${id}-help`}>
+      <legend className="text-sm font-medium">{f.visibility}</legend>
+      <p id={`${id}-help`} className="text-sm text-muted-foreground">
+        {f.visibilityHelp}
+      </p>
+      <div className="flex flex-col gap-2 sm:flex-row">
+        {(['assigned_only', 'catalog'] as const).map((option) => (
+          <label
+            key={option}
+            className="flex flex-1 cursor-pointer items-start gap-3 rounded-lg border p-3 has-[:checked]:border-primary has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:disabled]:cursor-default has-[:disabled]:opacity-70"
+          >
+            <input
+              type="radio"
+              name={`${id}-visibility`}
+              value={option}
+              checked={value === option}
+              disabled={disabled}
+              onChange={() => onChange(option)}
+              aria-labelledby={`${id}-${option}-label`}
+              aria-describedby={`${id}-${option}`}
+              className="mt-1 size-4 accent-primary"
+            />
+            <span className="flex flex-col gap-0.5">
+              <span id={`${id}-${option}-label`} className="text-sm font-medium">
+                {f.visibilityOptions[option].label}
+              </span>
+              <span id={`${id}-${option}`} className="text-sm text-muted-foreground">
+                {f.visibilityOptions[option].help}
+              </span>
+            </span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
   );
 }

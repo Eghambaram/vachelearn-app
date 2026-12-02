@@ -309,10 +309,25 @@ email-verification page: following a set-password link verifies the address (D-0
 |---|---|---|---|---|---|---|---|---|
 | 1 | Marketing landing | `/` | Public | Go to login, view catalog | Static, placeholder content | Layout 1.4 · content P7 | 10, 05 | D-038 placeholders only |
 | 2 | Tenant public catalog home | `/t/[tenantSlug]` | Public | Browse, search | Public courses (marketing fields) | 3.7 · R2 | 05 | D-021 |
-| 3 | Catalog search + filters | `/t/[tenantSlug]/courses` · `/learn/catalog` | Public · LRN | Search, filter, paginate | Entitled courses | 3.7 · R2 | 05 | Public variant: D-021 |
-| 4 | Course detail + enrol | `/t/[tenantSlug]/courses/[slug]` · `/learn/catalog/[courseId]` | Public · LRN | Enrol (D-046) / buy (P6) / sign in | Course version marketing fields, eligibility, price | 3.7 · R2 (+4.1, 6.2) | 05 | D-046, commerce |
+| 3 | Catalog search + filters | `/t/[tenantSlug]/courses` · `/learn/catalog` | Public · LRN | Search, filter, paginate | Entitled courses | 3.7 · R2 | 05 | Public variant: D-021. Built 3.7b (see note) |
+| 4 | Course detail + enrol | `/t/[tenantSlug]/courses/[slug]` · `/learn/catalog/[courseId]` | Public · LRN | Enrol (D-046) / buy (P6) / sign in | Course version marketing fields, eligibility, price | 3.7 · R2 (+4.1, 6.2) | 05 | D-046, commerce. Built 3.7b without Enrol (see note) |
 | 5 | Login · forgot password · set / reset password · signed-in landing · invitation accept · registration | `/login` · `/forgot-password` · `/set-password#token=` · `/reset-password#token=` · `/welcome` · `/invite/accept#token=` · `/register` | Public | Sign in, ask for a link, set a password, sign out, accept | Session, invitation preview | 2.3d, 3.1 · R1–R2 | — | D-083, D-087; `/register` only if D-033 |
 | 6 | Checkout result | `/checkout/[orderId]/result` | LRN | View order status (never grants access itself) | Order status from API | 6.2 · R4 | 05 | commerce, D-007 |
+
+**Catalog as built (Slice 3.7b; D-143–D-145).** `/learn/catalog` for every `catalog.browse` holder: search (debounced)
+and menus for category and tag (only those on visible courses, `GET /catalog/courses/filters`), level, format,
+language, duration and sort (below `md` the menus sit behind a "Filters (n)" toggle). All of them live in the
+address bar, so a filtered list can be reloaded, shared and reached with Back; a change re-reads the first page on the
+server, and a menu changed while a search is pending keeps the typed text. Clear filters moves focus to the search box.
+Course links carry the filters, so "Back to the catalog" returns to the same list. Cards are one link each, named by the title, with
+the cover (decorative, through `/catalog/courses/:id/cover`) or the category visual. "Show more courses" adds the next
+page and moves focus to the first new card; the count is a polite status. States: loading (route skeleton), empty
+(points to My learning), no match (the filter bar's Clear filters), load error with Try again, permission denied.
+`/learn/catalog/[courseId]`: back link, cover, description, objectives, audience, prerequisites, the outline (module
+h3, lesson title, type, duration, Optional), a details list and "To take this course, ask your manager to assign it to
+you" — no Enrol until D-046. A hidden course or a non-id is "This course is not in the catalog". Demo sessions keep
+the Phase 1 sample catalog (D-110). Basic information has "Who can find this course" (two radios with what each
+means), and the publish confirmation says whether the version will be in the catalog.
 
 ### Platform Admin
 

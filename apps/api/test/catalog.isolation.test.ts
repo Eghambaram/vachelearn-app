@@ -3,6 +3,7 @@ import {
   AssetView,
   CatalogCourseDetail,
   CatalogCoursePage,
+  CatalogFilterOptions,
   CourseAdminView,
   CourseContentView,
   PublishCheckView,
@@ -282,6 +283,7 @@ describe('what the catalog shows (D-143)', () => {
       201,
     );
     expectStatus(await staff.get(CATALOG), 403);
+    expectStatus(await staff.get(`${CATALOG}/filters`), 403);
   });
 
   it('members of a suspended tenant cannot browse the catalog (403 TENANT_SUSPENDED)', async () => {
@@ -293,9 +295,11 @@ describe('what the catalog shows (D-143)', () => {
       where: { id: f.tenant.A },
       data: { status: 'suspended', suspendedAt: new Date(), suspendedReason: 'test' },
     });
-    const res = await s.get(CATALOG);
-    expectStatus(res, 403);
-    expect((res.body as { error: { code: string } }).error.code).toBe('TENANT_SUSPENDED');
+    for (const path of [CATALOG, `${CATALOG}/filters`]) {
+      const res = await s.get(path);
+      expectStatus(res, 403);
+      expect((res.body as { error: { code: string } }).error.code).toBe('TENANT_SUSPENDED');
+    }
   });
 
   it('a member whose membership was deactivated is refused', async () => {
@@ -503,6 +507,74 @@ describe('search, filters and pages (phase AC "bounded")', () => {
     ]) {
       expectStatus(await s.get(`${CATALOG}${query}`), 422);
     }
+  });
+});
+
+// ── Filter options ──────────────────────────────────────────────────────────────────────────────────────────────────
+
+describe('filter options (3.7b)', () => {
+  it('lists only categories and tags on visible courses — never one only a hidden course or another tenant uses', async () => {
+    const tag = async (name: string, person: Person = 'adminA') =>
+      ((await (await as(person)).post('/api/v1/tags', { name })).body as { id: string }).id;
+    await listed({ title: 'Visible', category: 'Safety', tagIds: [await tag('Energy')] });
+    await listed({
+      title: 'Hidden',
+      category: 'Secret category',
+      tagIds: [await tag('Secret tag')],
+      visibility: 'assigned_only',
+    });
+    await ready({
+      title: 'Draft only',
+      category: 'Draft category',
+      tagIds: [await tag('Draft tag')],
+    });
+    const archived = await listed({
+      title: 'Archived',
+      category: 'Archived category',
+      tagIds: [await tag('Archived tag')],
+    });
+    await (await as('adminA')).post(`${courseUrl(archived)}/archive`, { reason: 'Retired' });
+    await listed(
+      { title: 'Theirs', category: 'Their category', tagIds: [await tag('Their tag', 'adminB')] },
+      'adminB',
+    );
+    await category('Unused');
+
+    const res = await (await as('learnerA1')).get(`${CATALOG}/filters`);
+    expectStatus(res, 200);
+    const options = CatalogFilterOptions.parse(res.body);
+    expect(options.categories.map((c) => c.name)).toEqual(['Safety']);
+    expect(options.tags.map((t) => t.name)).toEqual(['Energy']);
+    const theirs = CatalogFilterOptions.parse(
+      (await (await as('learnerB1')).get(`${CATALOG}/filters`)).body,
+    );
+    expect(theirs.categories.map((c) => c.name)).toEqual(['Their category']);
+    expect(theirs.tags.map((t) => t.name)).toEqual(['Their tag']);
+    expectStatus(await (await as('cvA')).get(`${CATALOG}/filters`), 403);
+  });
+});
+
+// (3.7b audit) Only the current published version counts: never a superseded one, never the open draft.
+describe('filter options follow the current version', () => {
+  it('a category or tag only on a superseded version, or only on the open draft, is not listed', async () => {
+    const tag = async (name: string) =>
+      ((await (await as('adminA')).post('/api/v1/tags', { name })).body as { id: string }).id;
+    const id = await listed({
+      title: 'Lockout tagout',
+      category: 'Old',
+      tagIds: [await tag('Old tag')],
+    });
+    expectStatus(await (await as('adminA')).post(draftUrl(id), {}), 201);
+    await patch(id, { categoryId: await category('New'), tagIds: [await tag('New tag')] });
+    await publish(id);
+    // Version 2 is current; version 3's draft names a category and tag no published version has.
+    expectStatus(await (await as('adminA')).post(draftUrl(id), {}), 201);
+    await patch(id, { categoryId: await category('Next'), tagIds: [await tag('Next tag')] });
+    const options = CatalogFilterOptions.parse(
+      (await (await as('learnerA1')).get(`${CATALOG}/filters`)).body,
+    );
+    expect(options.categories.map((c) => c.name)).toEqual(['New']);
+    expect(options.tags.map((t) => t.name)).toEqual(['New tag']);
   });
 });
 

@@ -85,3 +85,13 @@ export const CatalogCourseDetail = CatalogCourseCard.extend({
   totals: z.object({ modules: z.number().int(), lessons: z.number().int() }),
 });
 export type CatalogCourseDetail = z.infer<typeof CatalogCourseDetail>;
+
+/**
+ * `GET /catalog/courses/filters`: the categories and tags on visible courses (D-143), for the catalog's filter menus —
+ * learners cannot read the category and tag lists themselves. Sorted by name.
+ */
+export const CatalogFilterOptions = z.object({
+  categories: z.array(NamedRef),
+  tags: z.array(NamedRef),
+});
+export type CatalogFilterOptions = z.infer<typeof CatalogFilterOptions>;

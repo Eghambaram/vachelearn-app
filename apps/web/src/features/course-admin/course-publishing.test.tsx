@@ -197,6 +197,8 @@ describe('PublishPanel', () => {
     await user.click(screen.getByRole('button', { name: 'Publish version 1' }));
     const dialog = await screen.findByRole('alertdialog', { name: 'Publish version 1?' });
     expect(dialog).toHaveTextContent('cannot be changed');
+    // The fixture draft is assigned-only (D-144): the confirmation says who will find it.
+    expect(dialog).toHaveTextContent('It will not be in the catalog');
     await user.click(within(dialog).getByRole('button', { name: 'Publish version 1' }));
     const publish = calls.find((c) => c.path.endsWith('/publish'));
     expect(publish).toMatchObject({ method: 'POST', body: { version: 7, note: 'First release' } });

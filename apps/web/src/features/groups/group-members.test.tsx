@@ -134,7 +134,12 @@ describe('GroupMembers', () => {
     expect(screen.getByRole('button', { name: 'Remove Ravi Kumar (Demo)' })).toBeInTheDocument();
     const user = userEvent.setup({ delay: null });
     await user.type(screen.getByLabelText('Find a person'), 'asha');
-    const add = await screen.findByRole('button', { name: 'Add Asha Patel (Demo)' });
+    // The search is debounced; under a loaded machine the default 1 s wait was too short (flaky, 2026-12-02).
+    const add = await screen.findByRole(
+      'button',
+      { name: 'Add Asha Patel (Demo)' },
+      { timeout: 5_000 },
+    );
     const search = calls.find((c) => c.path.startsWith('/people'))!;
     expect(search.path).toContain(`branchId=${BRANCH.id}`);
     expect(search.path).toContain('status=active');

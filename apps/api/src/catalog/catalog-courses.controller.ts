@@ -1,6 +1,11 @@
 import { Controller, Get, Param, Query, Res } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import { CatalogCourseDetail, CatalogCoursePage, CatalogCourseQuery } from '@vachelearn/contracts';
+import {
+  CatalogCourseDetail,
+  CatalogCoursePage,
+  CatalogCourseQuery,
+  CatalogFilterOptions,
+} from '@vachelearn/contracts';
 import type { Response } from 'express';
 import type { z } from 'zod';
 import { RequireTenantPermission } from '../access/access.guard';
@@ -27,6 +32,14 @@ export class CatalogCoursesController {
     @Query(new ZodValidationPipe(CatalogCourseQuery)) query: z.output<typeof CatalogCourseQuery>,
   ) {
     return this.catalog.list(ctx, query);
+  }
+
+  /** Declared before `:id`, so "filters" is never read as a course id. */
+  @Get('filters')
+  @RequireTenantPermission('catalog.browse')
+  @ApiZodResponse(200, CatalogFilterOptions)
+  filters(@Ctx() ctx: RequestContext) {
+    return this.catalog.filters(ctx);
   }
 
   @Get(':id')
