@@ -1,10 +1,13 @@
 # Progress (imported into every Claude Code session — keep under ~80 lines)
 
 ## Current phase / slice
-**Phase 3 · People and content — 3.8b (branding UI) + D-150 UI-first demo screens committed and pushed (19034fb,
-e2e fix f3ad2db, CI green).** Client walkthrough this weekend (2026-12-05/06). Phase 2 approved 2026-11-13.
+**Phase 3 · People and content — 3.8b + D-150 demo screens (19034fb, f3ad2db) and profile page + organisation
+colour theme D-151 (f28887a) pushed, CI green.** Client walkthrough this weekend (2026-12-05/06); demo servers run
+locally (web :3000 with demo content, API :4000, both 127.0.0.1). Phase 2 approved 2026-11-13.
 
 ## Last verified
+- CI run 47370843516 (f28887a): success, e2e 293 passed. Local for f28887a: contracts 79, api 732, lint 0 errors,
+  typecheck, demo build OK; web suite under load had 4 timeouts in untouched files (course-forms passes alone 8/8).
 2026-12-04, Node v24.21.0, pnpm 12.8.1, Postgres 18 + Mailpit + RustFS 1.0.4, Next 16.4.6, on f3ad2db:
 - `pnpm verify` exit 0 (run alone): format, lint (0 errors, 2 old warnings), typecheck, contracts 76, web 961, api 732
   (incl. isolation), build.
