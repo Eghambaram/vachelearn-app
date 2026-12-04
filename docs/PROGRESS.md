@@ -1,17 +1,17 @@
 # Progress (imported into every Claude Code session — keep under ~80 lines)
 
 ## Current phase / slice
-**Phase 3 · People and content — 3.8b (branding UI) done + D-150 UI-first demo pass for the client walkthrough
-(2026-12-05/06), both uncommitted.** 3.8a committed (cfcf31c) and pushed (CI green). Phase 2 approved 2026-11-13.
+**Phase 3 · People and content — 3.8b (branding UI) + D-150 UI-first demo screens committed and pushed (19034fb,
+e2e fix f3ad2db, CI green).** Client walkthrough this weekend (2026-12-05/06). Phase 2 approved 2026-11-13.
 
 ## Last verified
-2026-12-04, Node v24.21.0, pnpm 12.8.1, Postgres 18 + Mailpit + RustFS 1.0.4, Next 16.4.6, tree = 3.8b + D-150 on cfcf31c:
-- `pnpm verify` exit 0 (run alone, load ~6): ignored-source, format, lint (0 errors, 2 old warnings), typecheck,
-  contracts 76, web 961, api 732 (incl. isolation), build. Earlier runs under load ~10: web timeouts only.
-- E2E (3.8b tree, before D-150, under load): 288 passed, 5 failed — all in sign-in/setup steps timing out (known WSL
-  load issue); `branding.spec.ts` passed on mobile-360, failed on desktop at the staff sign-in redirect. Not re-run.
-- D-150 screens: all 34 routes fetched on `next dev` per role (200, heading, Demo note); learner on an admin screen →
-  permission denied; screenshots at 1366 and 360 px, no sideways scroll. No new tests (owner: tests later).
+2026-12-04, Node v24.21.0, pnpm 12.8.1, Postgres 18 + Mailpit + RustFS 1.0.4, Next 16.4.6, on f3ad2db:
+- `pnpm verify` exit 0 (run alone): format, lint (0 errors, 2 old warnings), typecheck, contracts 76, web 961, api 732
+  (incl. isolation), build.
+- CI run 47342178028 (f3ad2db): success — e2e 292 passed, 1 flaky (course-builder publish checklist, mobile-360).
+  First push 19034fb failed CI: 16 shell/reports e2e expectations predated the demo-only nav (fixed in f3ad2db).
+- Local full e2e under load ~10: 288 passed, 5 failed in sign-in/setup steps (known WSL load issue).
+- D-150 screens: 34 routes × 200 on `next dev`, Demo note present; screenshots 1366/360. No new tests (owner: later).
 
 ## Done in this phase
 Phase 1: `docs/progress-log/2026-10.md` (approved 2026-10-26, a51d042). Phase 2 (2.1–2.6c, client demo, exit gate,
@@ -24,19 +24,12 @@ approved 2026-11-13): `docs/progress-log/2026-11.md`.
   API (25f3708, CI green) · 3.7b catalog UI (dc125a8, CI green). Detail: progress log.
 
 ## In progress / uncommitted
-- **3.8b branding UI**: `/admin/settings/branding` (`features/tenancy/branding-settings.tsx` + test, page, loading),
-  settings tab, sidebar logo (`shell/sidebar.tsx`, `workspace.tsx` `logoOf`), `tenancy.ts` update/upload/logo URLs,
-  `brandContrast` in contracts, CoverField refocus fix, `e2e/branding.spec.ts`.
-- **D-150 demo pass** (Confirmed 2026-12-04): composites `features/demo-screens/` (+ `widgets/`), fixtures
-  `mocks/screens/`, 34 routes (list in UI spec "UI-first demo screens"), `demoOnly` nav items (classroom, surveys,
-  commerce, learner sessions/surveys/orders, platform usage) and settings Notifications tab, Session/Survey statuses,
-  demo role keys for flagged features. The two changes share files (en.ts, nav, shell, settings pages, docs).
+- Nothing. (3.8b + D-150 detail: `docs/progress-log/2026-12.md`, UI spec "UI-first demo screens".)
 
 ## Next step
-Owner: commit 3.8b + D-150 (one commit, or ask for a split) and push. For the walkthrough: RUNBOOK "client demo"
-steps (demo workspace "View as" covers every role; demo-content tenants show the same screens to real logins). After
-the demo: owner feedback on screens → then the Phase 3 exit gate (needs the 3.8b UX review), then Phase 4 slices
-replace demo screens one by one, writing their tests (owner: tests after screens).
+Client walkthrough (RUNBOOK "client demo"; demo workspace "View as" covers every role). Then: owner feedback on the
+screens → Phase 3 exit gate (needs the 3.8b UX review) → Phase 4 slices replace demo screens one by one, each with its
+tests (owner: tests after screens).
 
 ## Blocked on owner
 - Confirm D-064 (logo lockup, "Vache" wordmark vs "VacheLearn" product name).
