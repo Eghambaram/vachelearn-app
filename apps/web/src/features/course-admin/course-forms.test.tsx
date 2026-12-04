@@ -171,6 +171,7 @@ describe('CourseBasics', () => {
           body: {
             id: ID(70),
             kind: 'image',
+            purpose: 'course_cover',
             status: 'ready',
             contentType: 'image/png',
             sizeBytes: 68,

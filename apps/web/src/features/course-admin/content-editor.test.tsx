@@ -351,6 +351,7 @@ describe('LessonPanel (through the editor)', () => {
     const asset = {
       id: ID(500),
       kind: 'document',
+      purpose: 'lesson_file',
       status: 'ready',
       fileName: 'permit.pdf',
       contentType: 'application/pdf',

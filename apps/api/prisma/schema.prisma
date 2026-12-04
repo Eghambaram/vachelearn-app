@@ -59,6 +59,7 @@ model Tenant {
   updatedAt           DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   settings          TenantSetting?
+  branding          TenantBranding?
   branches          Branch[]
   auditEvents       AuditEvent[]
   jobs              Job[]
@@ -78,6 +79,24 @@ model Tenant {
 
   @@index([status, createdAt])
   @@map("tenants")
+}
+
+/// Tenant-owned, one row per tenant, created on the first change (3.8; D-146–D-149). No row: VacheLearn's own colour,
+/// no logo. The logo is a `tenant_logo` asset of the same tenant (composite FK); the colour passes 4.5:1 on white
+/// (D-146, checked by the API; the CHECK keeps the format).
+model TenantBranding {
+  tenantId     String   @id @map("tenant_id") @db.Uuid
+  primaryColor String?  @map("primary_color") @db.Char(7)
+  logoAssetId  String?  @map("logo_asset_id") @db.Uuid
+  version      Int      @default(1)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  updatedById  String?  @map("updated_by_id") @db.Uuid
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  logo   Asset? @relation(fields: [tenantId, logoAssetId], references: [tenantId, id], onDelete: Restrict)
+
+  @@map("tenant_brandings")
 }
 
 /// Tenant-owned, one row per tenant. Feature flags (D-031), all off by default.
@@ -865,6 +884,15 @@ model CourseVersionTag {
 
 // ── Slice 3.4: assets (D-131–D-135) ──────────────────────────────────────────────────────────────────────────────────
 
+/// D-149: set by the uploading route, never changed; a CHECK ties it to the kind.
+enum AssetPurpose {
+  course_cover
+  lesson_file
+  tenant_logo
+
+  @@map("asset_purpose")
+}
+
 enum AssetKind {
   image
   document
@@ -903,6 +931,7 @@ model Asset {
   id            String          @id @default(dbgenerated("uuidv7()")) @db.Uuid
   tenantId      String          @map("tenant_id") @db.Uuid
   kind          AssetKind
+  purpose       AssetPurpose
   status        AssetStatus
   /// `tenants/{tenantId}/{kind}/{random UUID}`: chosen by the API, never shown to clients.
   storageKey    String          @unique @map("storage_key") @db.VarChar(200)
@@ -922,9 +951,10 @@ model Asset {
   createdById   String?         @map("created_by_id") @db.Uuid
   updatedAt     DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  tenant          Tenant          @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  tenant          Tenant           @relation(fields: [tenantId], references: [id], onDelete: Restrict)
   coverOfVersions CourseVersion[]
   lessons         Lesson[]
+  logoOf          TenantBranding[]
 
   @@unique([tenantId, id])
   @@index([tenantId, kind, createdAt])

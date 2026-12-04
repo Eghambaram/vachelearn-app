@@ -375,6 +375,7 @@ describe('database rules (D-135)', () => {
         data: {
           tenantId: f.tenant.A,
           kind: 'image',
+          purpose: 'course_cover',
           status: 'ready',
           readyAt: new Date(),
           storageKey: `tenants/${f.tenant.B}/image/0f8fad5b-d9cb-469f-a165-70867728950e`,
@@ -392,6 +393,7 @@ describe('database rules (D-135)', () => {
         data: {
           tenantId: f.tenant.A,
           kind: 'image',
+          purpose: 'course_cover',
           status: 'ready',
           readyAt: new Date(),
           storageKey: `tenants/${f.tenant.A}/image/0f8fad5b-d9cb-469f-a165-70867728950e`,

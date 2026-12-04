@@ -245,6 +245,25 @@ handler declares both or neither, or when a `platform/**` route names a tenant p
   is shown only to readers whose `group.read` reach covers that group (a Branch Admin sees `null` for a
   whole-organisation group).
 
+## Tenant branding (Slice 3.8)
+
+- `GET /tenant/branding` (`branding.read`: every tenant role, any scope — one record per tenant; support sessions
+  read it): `{ primaryColor, logo: { assetId, fileName, contentType } | null, version, updatedAt }`. No row yet →
+  `primaryColor: null`, `logo: null`, `version: 1`, `updatedAt: null`. The tenant is the session's.
+- `PATCH /tenant/branding` `{ version, primaryColor?, logoAssetId? }` (`branding.update`, Tenant Admin, checked live):
+  `primaryColor` is `#rgb`/`#rrggbb` (stored lower-case `#rrggbb`) or null for VacheLearn's own colour; below **4.5:1
+  against white** → 422 `primaryColor` `low_contrast`, message naming the ratio (rounded down) and a passing darker shade
+  (D-146; the formula is `contrastRatio` in `packages/contracts`). `logoAssetId` must be a ready `tenant_logo` image of
+  this tenant, else 422 `logoAssetId` `not_found` (another tenant's, a course cover, a lesson file). Stale version or two
+  first changes at once → 409. Audited `branding.updated` with before/after when something changed.
+- `POST /tenant/branding/logo` (multipart `file`, `branding.update`): PNG, JPEG or WebP up to 5 MB, type from the
+  contents (D-132) → 201 `AssetView` with `purpose: tenant_logo`; becomes the logo when saved with PATCH.
+- `GET /tenant/branding/logo` (`branding.read`): 302 to a 5-minute signed link for the **current** logo
+  (`Cache-Control: no-store`, `Referrer-Policy: no-referrer`); none → 404. One query decides it, so it signs nothing else.
+- Asset purpose (D-149): `POST /assets` now records `course_cover` for images and `lesson_file` for documents and videos;
+  `AssetView.purpose` is returned everywhere. A cover must be a `course_cover` and a lesson file a `lesson_file` (else
+  422 `not_found`, after the kind checks `not_image` / `wrong_kind`).
+
 ## Course catalog (Slice 3.7)
 
 - `GET /catalog/courses`, `GET /catalog/courses/:id`, `GET /catalog/courses/:id/cover` (`catalog.browse`: Tenant Admin,

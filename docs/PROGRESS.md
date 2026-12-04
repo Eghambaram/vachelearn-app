@@ -1,17 +1,13 @@
 # Progress (imported into every Claude Code session — keep under ~80 lines)
 
 ## Current phase / slice
-**Phase 3 · People and content — slice 3.7b (catalog UI) done, uncommitted; 3.7a pushed (25f3708, CI green).**
-Phase 2 approved by the owner 2026-11-13 (exit gate be2af4e…462ba53, CI green); Phase 1 approved (a51d042).
+**Phase 3 · People and content — slice 3.8a (branding API + asset purpose) committed, not pushed; 3.8b UI next.**
+3.7b pushed (dc125a8, CI green). Phase 2 approved 2026-11-13; Phase 1 approved (a51d042).
 
 ## Last verified
-2026-12-02, Node v24.21.0, pnpm 12.8.1, Postgres 18 + Mailpit + RustFS 1.0.4, Next 16.4.6, 3.7b tree on 25f3708,
-gates one after another with nothing else running:
-- ignored-source, format, lint (0 errors, 2 old warnings), typecheck, build — exit 0; contracts 72 passed; api 707
-  passed, 1 failed (`password-links.test.ts` reset hook timeout under load; alone 18 passed); web 876 passed, 1 failed
-  (`group-members.test.tsx` flake — fixed, then 6/6 four times); e2e `course-catalog.spec.ts` desktop + 360: 3 passed.
-  Full e2e suite not run for 3.7b.
-- CI on 25f3708 (3.7a): green (Verify + E2E, 14m4s).
+2026-12-04, Node v24.21.0, pnpm 12.8.1, Postgres 18 + Mailpit + RustFS 1.0.4, Next 16.4.6, 3.8a tree on dc125a8:
+- `pnpm verify` exit 0: ignored-source, format, lint (0 errors, 2 old warnings), typecheck, contracts 76, web 877,
+  api 732 (incl. the isolation suite), build. E2E not run for 3.8a (API only); CI on dc125a8 (3.7b): green.
 
 ## Done in this phase
 Phase 1: `docs/progress-log/2026-10.md` (approved 2026-10-26, a51d042). Phase 2 (2.1–2.6c, client demo, exit gate,
@@ -21,21 +17,22 @@ approved 2026-11-13): `docs/progress-log/2026-11.md`.
   demo dry run (6c534c3) · 3.5b content editor: Content page, outline editing, lesson panel with uploads,
   move buttons, "Move to module", drag (D-139; `@atlaskit/pragmatic-drag-and-drop` 4.0.0) (f8f8427) · 3.5c course
   preview (9a809ae, CI green) · 3.6a publishing API (331a5f6) · 3.6b publishing UI (e1cead6, CI green) · 3.7a catalog
-  API (25f3708, CI green). Detail: progress log.
+  API (25f3708, CI green) · 3.7b catalog UI (dc125a8, CI green). Detail: progress log.
 
 ## In progress / uncommitted
-- Slice 3.7b (catalog UI), all gates above, not committed: `GET /catalog/courses/filters` (+ tests), web
-  `lib/api/catalog-courses{,-server}.ts`, `features/catalog/{catalog-query.ts,course-catalog.tsx,catalog-course-detail.tsx}`,
-  `/learn/catalog` pages + `loading.tsx`, visibility radios in `course-forms.tsx`, visibility in the publish
-  confirmation, `FilterBar` focus after Clear, e2e `course-catalog.spec.ts`, docs (API, UI spec note). Isolation audit
-  0 High/Medium; UX review 0 High, 6 Medium fixed. Detail: `docs/progress-log/2026-12.md`.
+- Slice 3.8a (D-146–D-149 Confirmed 2026-12-02), committed 2026-12-04, not pushed: migration `20261202090000_tenant_branding` (asset
+  `purpose` + backfill + CHECK + triggers; `tenant_brandings`), `tenancy/branding.{service,controller}.ts`
+  (`GET/PATCH /tenant/branding`, `POST|GET /tenant/branding/logo`), `AssetsService.uploadLogo/logoAccess`, purpose
+  checks in covers and lesson files, `branding.read` permission, `contracts/branding.ts` (contrast functions), tests
+  `branding.isolation.test.ts` + `contracts/branding.test.ts`. Isolation audit and security review: 0 High/Medium;
+  Lows fixed or logged. Docs: DECISIONS, matrix, API, DOMAIN_MODEL. Local `vachelearn_test` was patched in place
+  (migration edited before commit); the dev DB needs `pnpm --filter api db:deploy`.
 
 ## Next step
-Commit 3.7b (owner's call); before pushing, run the full e2e suite once (`FilterBar` changed for every list). Then
-slice 3.8 tenant branding (`prompts/phase-3-people-content.md`: logo via StorageService, primary colour with a 4.5:1
-contrast guard, audited, used by the shell/public catalog/certificates), then the Phase 3 exit gate (isolation specs,
-e2e invite → accept → publish v1 → learner sees it, `qa-verifier`). Phase 4: D-125 reach on group fan-out; refuse
-enrolment in archived courses (D-142).
+Push 3.8a (owner's call). Then 3.8b UI: `/admin/settings/branding` (logo upload + preview, colour field with live
+contrast ratio and the suggested shade, Save with version/409, every page state), settings nav tab, sidebar logo next
+to the organisation name (`GET /tenant/branding` in the shell, `<img>` via `/tenant/branding/logo`), demo branding
+fixture removed for this screen; e2e desktop + 360 with axe; UX review. Then the Phase 3 exit gate.
 
 ## Blocked on owner
 - Confirm D-064 (logo lockup, "Vache" wordmark vs "VacheLearn" product name).
@@ -47,14 +44,16 @@ enrolment in archived courses (D-142).
 
 ## Known issues
 - 3.4 reviews, logged for later: the nonce CSP must allow the storage origin in `img-src`/`media-src`; a launch check
-  that the production bucket is private (Phase 7); an asset `purpose` before any second kind of image, document or video
-  upload exists (else a `course.update` holder could expose it as a cover or lesson file, D-133, D-138; since 3.7 a cover reaches every `catalog.browse` holder, isolation audit 3.7a); the upload cap is per API process; a real video
+  that the production bucket is private (Phase 7); the upload cap is per API process; a real video
   provider must bind refs to the tenant (D-006).
 - Dev-only audit findings (not in `--prod`): `effect` ≤ 3.22.0 via the Prisma CLI (GHSA-7589-6fvf-x4pw, high),
   `minimatch` < 11.0.1 via ESLint (GHSA-g3hv-75wg-m249) — take with the next Prisma/ESLint bump.
 - 3.7a/3.7b audits, logged: the catalog shows archived categories/tags still on a published version and offers them
   as filters (consistent with frozen versions, D-141). 3.7b UX, logged: select triggers render empty before
   hydration (L4), the Published date uses the default zone not the tenant's (L6), optional sr-only "Courses" h2 (L3).
+- 3.8a reviews, logged: uploads have only a per-user in-flight cap (no rate limit or tenant quota; unsaved logos and
+  covers are never cleaned up) — with the 3.4 upload item; Phase 7: the bucket/CDN must send `nosniff` and a strict
+  CSP on objects; D-147 injection point must re-check `#rrggbb` and emit only a CSS custom property.
 - Subagent reviewers must not run tests or servers on `vachelearn_test` while gates run (3.7b UX review did, and
   spoiled two gate runs). Say so in their prompts.
 - Older review Lows logged, not fixed (3.5b, 3.5c, 3.6b in `2026-12.md`; 3.3, 3.5a, Phase 2 gate, exit gate, 2.3d, 3.2, certificate preview URL, 2.1 rate limits,

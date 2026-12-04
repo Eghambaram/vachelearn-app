@@ -12,6 +12,12 @@ import { IsoInstant } from './common';
 export const AssetKind = z.enum(['image', 'document', 'video']);
 export type AssetKind = z.infer<typeof AssetKind>;
 export const AssetStatus = z.enum(['processing', 'ready', 'failed']);
+/**
+ * D-149: what an asset is for, set by the route that uploads it and never changed. `POST /assets` makes course covers
+ * (images) and lesson files (documents, videos); `POST /tenant/branding/logo` makes tenant logos (images).
+ */
+export const AssetPurpose = z.enum(['course_cover', 'lesson_file', 'tenant_logo']);
+export type AssetPurpose = z.infer<typeof AssetPurpose>;
 export type AssetStatus = z.infer<typeof AssetStatus>;
 
 /** D-132: what each kind accepts (the API checks the contents; these drive the web's file picker and messages). */
@@ -28,6 +34,7 @@ export type UploadAssetQuery = z.input<typeof UploadAssetQuery>;
 export const AssetView = z.object({
   id: z.uuid(),
   kind: AssetKind,
+  purpose: AssetPurpose,
   status: AssetStatus,
   /** Detected from the file's contents. */
   contentType: z.string(),

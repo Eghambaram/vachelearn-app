@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
-import type { AssetAccessView, AssetKind, AssetView } from '@vachelearn/contracts';
+import type { AssetAccessView, AssetKind, AssetPurpose, AssetView } from '@vachelearn/contracts';
 import type { Request } from 'express';
 import { PinoLogger } from 'nestjs-pino';
 import { z } from 'zod';
@@ -55,6 +55,7 @@ export function toAssetView(a: Asset): AssetView {
   return {
     id: a.id,
     kind: a.kind,
+    purpose: a.purpose,
     status: a.status,
     contentType: a.contentType,
     sizeBytes: a.sizeBytes,
@@ -67,10 +68,26 @@ export function toAssetView(a: Asset): AssetView {
   };
 }
 
-async function assertUploader(tx: Tx, ctx: RequestContext, tenantId: string) {
+type UploadCheck = (tx: Tx, ctx: RequestContext, tenantId: string) => Promise<void>;
+
+/** Course files (`POST /assets`): tenant-wide `asset.upload`, checked live. */
+const assertUploader: UploadCheck = async (tx, ctx, tenantId) => {
   const reach = await liveReach(tx, ctx, tenantId, 'asset.upload');
   if (reach.kind !== 'tenant') throw new ApiException(403, 'FORBIDDEN', 'Forbidden');
-}
+};
+
+/** Logos (`POST /tenant/branding/logo`): tenant-wide `branding.update`, checked live (D-149). */
+const assertBrandingEditor: UploadCheck = async (tx, ctx, tenantId) => {
+  const reach = await liveReach(tx, ctx, tenantId, 'branding.update');
+  if (reach.kind !== 'tenant') throw new ApiException(403, 'FORBIDDEN', 'Forbidden');
+};
+
+/** D-149: what `POST /assets` makes — images are course covers, documents and videos lesson files. */
+const COURSE_PURPOSE: Record<AssetKind, AssetPurpose> = {
+  image: 'course_cover',
+  document: 'lesson_file',
+  video: 'lesson_file',
+};
 
 @Injectable()
 export class AssetsService implements OnModuleInit {
@@ -113,18 +130,34 @@ export class AssetsService implements OnModuleInit {
     }
   }
 
-  /** Stores one uploaded file (D-131). The temporary file is always removed; a stored object whose record fails is too. */
-  async upload(ctx: RequestContext, kind: AssetKind, req: Request): Promise<AssetView> {
+  /** Stores one course file (D-131); its purpose follows the kind (D-149). */
+  upload(ctx: RequestContext, kind: AssetKind, req: Request): Promise<AssetView> {
+    return this.receive(ctx, kind, COURSE_PURPOSE[kind], assertUploader, req);
+  }
+
+  /** Stores a tenant logo (D-149): an image with purpose `tenant_logo`, for `branding.update` holders only. */
+  uploadLogo(ctx: RequestContext, req: Request): Promise<AssetView> {
+    return this.receive(ctx, 'image', 'tenant_logo', assertBrandingEditor, req);
+  }
+
+  /** The temporary file is always removed; a stored object whose record fails is too. */
+  private async receive(
+    ctx: RequestContext,
+    kind: AssetKind,
+    purpose: AssetPurpose,
+    check: UploadCheck,
+    req: Request,
+  ): Promise<AssetView> {
     const tenantId = tenantOf(ctx);
     // Refuse before reading any bytes when the caller cannot upload any more.
-    await this.prisma.$transaction((tx) => assertUploader(tx, ctx, tenantId));
+    await this.prisma.$transaction((tx) => check(tx, ctx, tenantId));
     const inFlight = this.inFlight.get(ctx.userId) ?? 0;
     if (inFlight >= MAX_UPLOADS_IN_FLIGHT) {
       throw new ApiException(429, 'TOO_MANY_UPLOADS', 'Wait for your other uploads to finish');
     }
     this.inFlight.set(ctx.userId, inFlight + 1);
     try {
-      return await this.store(ctx, tenantId, kind, req);
+      return await this.store(ctx, tenantId, kind, purpose, check, req);
     } finally {
       const left = (this.inFlight.get(ctx.userId) ?? 1) - 1;
       if (left > 0) this.inFlight.set(ctx.userId, left);
@@ -132,7 +165,14 @@ export class AssetsService implements OnModuleInit {
     }
   }
 
-  private async store(ctx: RequestContext, tenantId: string, kind: AssetKind, req: Request) {
+  private async store(
+    ctx: RequestContext,
+    tenantId: string,
+    kind: AssetKind,
+    purpose: AssetPurpose,
+    check: UploadCheck,
+    req: Request,
+  ) {
     const file = await receiveFile(req, kind);
     const key = `tenants/${tenantId}/${kind}/${randomUUID()}`;
     let stored = false;
@@ -148,11 +188,12 @@ export class AssetsService implements OnModuleInit {
       const isVideo = kind === 'video';
       const providerRef = isVideo ? await this.video.ingest(key) : null;
       const asset = await this.prisma.$transaction(async (tx) => {
-        await assertUploader(tx, ctx, tenantId);
+        await check(tx, ctx, tenantId);
         const row = await tx.asset.create({
           data: {
             tenantId,
             kind,
+            purpose,
             status: isVideo ? 'processing' : 'ready',
             storageKey: key,
             contentType: file.contentType,
@@ -173,7 +214,7 @@ export class AssetsService implements OnModuleInit {
           entityType: 'asset',
           entityId: row.id,
           requestId: ctx.requestId,
-          after: { kind, contentType: row.contentType, sizeBytes: row.sizeBytes },
+          after: { kind, purpose, contentType: row.contentType, sizeBytes: row.sizeBytes },
         });
         if (isVideo) {
           await this.jobs.enqueue(
@@ -208,7 +249,25 @@ export class AssetsService implements OnModuleInit {
    */
   async coverAccess(tenantId: string, of: Prisma.CourseVersionWhereInput): Promise<AssetAccessView> {
     const asset = await this.prisma.asset.findFirst({
-      where: { tenantId, kind: 'image', coverOfVersions: { some: { ...of, tenantId } } },
+      where: {
+        tenantId,
+        kind: 'image',
+        purpose: 'course_cover',
+        coverOfVersions: { some: { ...of, tenantId } },
+      },
+    });
+    if (!asset) throw ApiException.notFound();
+    return this.signed(asset);
+  }
+
+  /**
+   * A signed link for the tenant's **current logo** only (D-148): one query, so it can never sign another asset. Every
+   * `branding.read` holder (the route's permission) may read it; no logo → 404.
+   */
+  async logoAccess(ctx: RequestContext): Promise<AssetAccessView> {
+    const tenantId = tenantOf(ctx);
+    const asset = await this.prisma.asset.findFirst({
+      where: { tenantId, kind: 'image', purpose: 'tenant_logo', logoOf: { some: { tenantId } } },
     });
     if (!asset) throw ApiException.notFound();
     return this.signed(asset);

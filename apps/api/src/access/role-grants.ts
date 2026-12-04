@@ -45,6 +45,9 @@ export const GRANTS = {
     CV: 'S (read)',
   },
   'tenant_settings.update': { PSA: '—', TA: 'T', BA: '—', LM: '—', INS: '—', LRN: '—', CV: '—' },
+  // D-148: every member sees the organisation's logo (and colour) — one record per tenant, so any scope reads it
+  // (each role's usual scope code: a T grant never comes from a branch assignment); support sessions read it.
+  'branding.read': { PSA: 'SS', TA: 'T', BA: 'B', LM: 'S', INS: 'A', LRN: 'O', CV: 'S' },
   'branding.update': { PSA: '—', TA: 'T', BA: '—', LM: '—', INS: '—', LRN: '—', CV: '—' },
   'branch.read': { PSA: 'SS', TA: 'T', BA: 'B', LM: 'S', INS: '—', LRN: '—', CV: 'S' },
   'branch.create': { PSA: '—', TA: 'T', BA: '—', LM: '—', INS: '—', LRN: '—', CV: '—' },

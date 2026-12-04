@@ -61,6 +61,8 @@ import {
 import { JobRolesService } from './people/job-roles.service';
 import { PeopleService } from './people/people.service';
 import { TenantSettingsService } from './people/tenant-settings.service';
+import { BrandingController } from './tenancy/branding.controller';
+import { BrandingService } from './tenancy/branding.service';
 import { PrismaService } from './prisma/prisma.service';
 import { BranchesController } from './tenancy/branches.controller';
 import { BranchesService } from './tenancy/branches.service';
@@ -96,6 +98,7 @@ export class AppModule {
         CategoriesController,
         TagsController,
         CatalogCoursesController,
+        BrandingController,
         CoursesController,
         CourseContentController,
         PeopleController,
@@ -128,6 +131,7 @@ export class AppModule {
         GroupsService,
         CatalogItemsService,
         CatalogCoursesService,
+        BrandingService,
         CoursesService,
         CourseContentService,
         CoursePublishingService,

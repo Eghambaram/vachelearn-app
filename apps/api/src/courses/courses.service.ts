@@ -169,14 +169,20 @@ async function chooseSlug(tx: Tx, tenantId: string, title: string) {
 const field = (name: string, code: string, message: string) =>
   ApiException.validation([{ field: name, code, message }]);
 
-/** D-133: a cover is a ready image of this tenant; another tenant's id reads as unknown (422, never 403). */
+/**
+ * D-133, D-149: a cover is a ready `course_cover` image of this tenant; another tenant's id, or an asset uploaded for
+ * something else (a logo), reads as unknown (422, never 403).
+ */
 async function assertCover(tx: Tx, tenantId: string, assetId: string) {
   const asset = await tx.asset.findFirst({
     where: { id: assetId, tenantId },
-    select: { kind: true, status: true },
+    select: { kind: true, purpose: true, status: true },
   });
   if (!asset) throw field('coverAssetId', 'not_found', 'Upload the cover image again');
   if (asset.kind !== 'image') throw field('coverAssetId', 'not_image', 'A cover must be an image');
+  // A logo (or any image not uploaded as a cover) reads as unknown, like another tenant's.
+  if (asset.purpose !== 'course_cover')
+    throw field('coverAssetId', 'not_found', 'Upload the cover image again');
   if (asset.status !== 'ready')
     throw field('coverAssetId', 'not_ready', 'This image is not ready yet');
 }

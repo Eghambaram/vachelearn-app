@@ -111,16 +111,21 @@ function assertFieldsFit(
   }
 }
 
-/** D-136: the file is this tenant's, of the lesson's kind, and not failed. Another tenant's id reads as unknown. */
+/**
+ * D-136, D-149: the file is a `lesson_file` of this tenant, of the lesson's kind, and not failed. Another tenant's id,
+ * or an asset uploaded for something else (a cover, a logo), reads as unknown.
+ */
 async function assertAsset(tx: Tx, tenantId: string, type: LessonType, assetId: string) {
   const asset = await tx.asset.findFirst({
     where: { id: assetId, tenantId },
-    select: { kind: true, status: true },
+    select: { kind: true, purpose: true, status: true },
   });
   if (!asset) throw field('assetId', 'not_found', 'Upload the file again');
   if (asset.kind !== LESSON_ASSET_KIND[type]) {
     throw field('assetId', 'wrong_kind', `A ${type} lesson needs a ${type} file`);
   }
+  // A file not uploaded as a lesson file reads as unknown, like another tenant's.
+  if (asset.purpose !== 'lesson_file') throw field('assetId', 'not_found', 'Upload the file again');
   if (asset.status === 'failed')
     throw field('assetId', 'failed', 'This file could not be processed');
 }
