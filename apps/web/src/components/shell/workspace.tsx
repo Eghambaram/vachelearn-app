@@ -7,7 +7,9 @@ import { DemoBadge } from '@/components/demo-badge';
 import { EmptyState } from '@/components/empty-state';
 import { PageHeader } from '@/components/page-header';
 import { PermissionDenied } from '@/components/permission-denied';
+import { brandTheme, type BrandTheme } from '@vachelearn/contracts';
 import { AppShell } from '@/components/shell/app-shell';
+import { BrandThemeStyle } from '@/components/shell/brand-theme';
 import { SessionUnavailableState } from '@/components/shell/session-unavailable';
 import { Button } from '@/components/ui/button';
 import { getSession, SessionUnavailableError } from '@/lib/api/session';
@@ -58,23 +60,34 @@ export async function WorkspaceLayout({
       </AppShell>
     );
   }
+  const branding = await brandingOf(session);
   return (
-    <AppShell session={session} workspace={workspace} brandLogo={await logoOf(session)}>
-      {children}
-    </AppShell>
+    <>
+      <BrandThemeStyle theme={branding.theme} />
+      <AppShell session={session} workspace={workspace} brandLogo={branding.logo}>
+        {children}
+      </AppShell>
+    </>
   );
 }
 
 /**
- * The organisation's logo for the sidebar (Slice 3.8b; D-147, D-148): real sessions in a tenant with `branding.read`.
- * Never blocks the workspace: a failed read just shows no logo.
+ * The organisation's logo for the sidebar (Slice 3.8b; D-147, D-148) and its colour as the workspace theme (D-151):
+ * real sessions in a tenant with `branding.read`. Never blocks the workspace: a failed read keeps VacheLearn's look.
  */
-async function logoOf(session: Awaited<ReturnType<typeof getSession>>): Promise<string | null> {
+export async function brandingOf(
+  session: Awaited<ReturnType<typeof getSession>>,
+): Promise<{ logo: string | null; theme: BrandTheme | null }> {
+  const none = { logo: null, theme: null };
   if (session.demo || !session.activeTenantId || !session.permissions.includes('branding.read')) {
-    return null;
+    return none;
   }
   const branding = await readBranding().catch(() => null);
-  return branding?.ok ? (branding.data.logo?.assetId ?? null) : null;
+  if (!branding?.ok) return none;
+  return {
+    logo: branding.data.logo?.assetId ?? null,
+    theme: brandTheme(branding.data.primaryColor),
+  };
 }
 
 /**

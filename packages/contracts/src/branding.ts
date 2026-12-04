@@ -74,6 +74,55 @@ export function suggestBrandColor(hex: string) {
   return '#000000';
 }
 
+/** `hex` with each channel scaled by `f` (0–1): the same hue, darker. */
+function scaleColor(hex: string, f: number) {
+  return `#${rgb(hex)
+    .map((c) =>
+      Math.round(c * f)
+        .toString(16)
+        .padStart(2, '0'),
+    )
+    .join('')}`;
+}
+
+/** The first shade of `hex` (darkening in 1% steps) whose contrast with `against` reaches `min`. */
+function darkenUntil(hex: string, against: string, min: number) {
+  for (let step = 0; step <= 100; step++) {
+    const out = scaleColor(hex, 1 - step / 100);
+    if (contrastRatio(out, against) >= min) return out;
+  }
+  return '#000000';
+}
+
+/** The lightest and darkest light surfaces the workspace puts primary-coloured text and buttons on (tokens.css). */
+const LIGHTEST_SURFACE = '#ffffff';
+const DARKEST_LIGHT_SURFACE = '#f2f4f7';
+
+export type BrandTheme = { primary: string; primaryHover: string; sidebar: string };
+
+/**
+ * D-151: the workspace theme from the organisation's colour, or null when there is none or it is not a `#rrggbb`
+ * value (re-checked here, D-147 note: only these three CSS custom properties are ever emitted).
+ * - primary: the colour, darkened only as far as needed for 4.5:1 with white text and on every light surface;
+ * - primaryHover: 15% darker;
+ * - sidebar: a deep shade of the same hue with at least 13:1 against white (the default sidebar has 14.6:1), so the
+ *   sidebar's white and muted text keep their contrast.
+ */
+export function brandTheme(hex: string | null | undefined): BrandTheme | null {
+  if (!hex || !/^#[0-9a-fA-F]{6}$/.test(hex)) return null;
+  const color = hex.toLowerCase();
+  const primary = darkenUntil(
+    darkenUntil(color, LIGHTEST_SURFACE, BRAND_MIN_CONTRAST),
+    DARKEST_LIGHT_SURFACE,
+    BRAND_MIN_CONTRAST,
+  );
+  return {
+    primary,
+    primaryHover: scaleColor(primary, 0.85),
+    sidebar: darkenUntil(color, LIGHTEST_SURFACE, 13),
+  };
+}
+
 /** `GET /tenant/branding` (`branding.read`): what every member's workspace needs, and the settings page. */
 export const BrandingView = z.object({
   /** null: VacheLearn's own colour. Typed as strictly as the input: it is put into CSS later (D-147). */

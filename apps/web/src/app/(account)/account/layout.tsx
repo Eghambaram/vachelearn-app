@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import { notFound } from 'next/navigation';
 import { AppShell } from '@/components/shell/app-shell';
-import { SessionUnavailable } from '@/components/shell/workspace';
+import { BrandThemeStyle } from '@/components/shell/brand-theme';
+import { brandingOf, SessionUnavailable } from '@/components/shell/workspace';
 import { getSession, SessionUnavailableError } from '@/lib/api/session';
 import { ROLE_WORKSPACE } from '@/lib/api/session-types';
 import { isDemoWorkspacesEnabled } from '@/lib/dev-tools';
@@ -19,9 +20,17 @@ export default async function AccountLayout({ children }: { children: ReactNode 
     throw err;
   }
   if (session.demo && !isDemoWorkspacesEnabled()) notFound();
+  const branding = await brandingOf(session);
   return (
-    <AppShell session={session} workspace={ROLE_WORKSPACE[session.role]}>
-      {children}
-    </AppShell>
+    <>
+      <BrandThemeStyle theme={branding.theme} />
+      <AppShell
+        session={session}
+        workspace={ROLE_WORKSPACE[session.role]}
+        brandLogo={branding.logo}
+      >
+        {children}
+      </AppShell>
+    </>
   );
 }

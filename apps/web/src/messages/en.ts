@@ -2017,7 +2017,7 @@ export const en = {
     logoFile: (name: string) => `Current logo: ${name}`,
     colorTitle: 'Colour',
     colorUse:
-      'Used on your organisation’s public pages and certificates when they arrive. Workspaces keep VacheLearn’s colours.',
+      'Used for buttons, links, the active menu item and a deep shade of the sidebar in every member’s workspace, and on certificates and public pages when they arrive. It may be darkened slightly where needed to stay readable.',
     color: 'Primary colour',
     colorHelp: (example: string) =>
       `A hex colour such as ${example}. Leave empty to use VacheLearn’s colour.`,
@@ -2059,6 +2059,41 @@ export const en = {
       invalidState:
         'Branding cannot be changed right now. Reload the page to see the current state.',
     },
+  },
+  // Profile (UI spec #46): live account details and password link; notification preferences are a D-150 demo section.
+  profile: {
+    description: 'Your account, your organisations and how you sign in.',
+    details: 'Your details',
+    name: 'Name',
+    email: 'Email',
+    detailsNote: 'To change your name or email address, ask an administrator in your organisation.',
+    access: 'Organisations and roles',
+    currentRole: 'Current role',
+    scope: 'Scope',
+    organisations: 'Organisations',
+    current: 'current',
+    noOrganisations: 'Platform staff account — no organisation membership.',
+    password: 'Password',
+    passwordHelp:
+      'We email you a link to choose a new password. Setting it signs you out on every other device.',
+    sendLink: 'Email me a password link',
+    sending: 'Sending…',
+    linkSent: (email: string) =>
+      `If ${email} can sign in, a link is on its way. It works once and expires; check your spam folder if it does not arrive.`,
+    linkFailed: 'The link could not be requested. Try again in a moment.',
+    demoPassword: 'Not available in the demo workspace (no real account).',
+    notifications: 'Email notifications',
+    notificationsHelp:
+      'Choose which emails you receive. Required safety and compliance notices are always sent.',
+    notificationOptions: [
+      { id: 'assigned', label: 'A course is assigned to me' },
+      { id: 'reminders', label: 'Reminders before a due date' },
+      { id: 'certificates', label: 'A certificate is issued or about to expire' },
+      { id: 'sessions', label: 'Classroom session reminders' },
+    ],
+    savePreferences: 'Save preferences',
+    preferencesNotSaved:
+      'Demo — your preferences were not saved. This works once notifications arrive (slice 5.6).',
   },
   // The UI-first demo pass (D-150): shared copy. Each screen's own copy is in `demoScreen` below.
   demoScreens: {

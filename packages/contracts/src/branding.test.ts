@@ -1,6 +1,7 @@
 import {
   BRAND_MIN_CONTRAST,
   HexColor,
+  brandTheme,
   contrastRatio,
   displayRatio,
   passesBrandContrast,
@@ -45,3 +46,29 @@ function relativeOrder(darker: string, original: string) {
   const ch = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
   return ch(darker).every((v, i) => v <= ch(original)[i]!);
 }
+
+describe('brandTheme (D-151)', () => {
+  it('is null without a valid #rrggbb colour, so nothing else can reach the CSS', () => {
+    expect(brandTheme(null)).toBeNull();
+    expect(brandTheme('')).toBeNull();
+    expect(brandTheme('#fff')).toBeNull();
+    expect(brandTheme('#0f6e56;}body{display:none')).toBeNull();
+    expect(brandTheme('red')).toBeNull();
+  });
+
+  it('keeps a colour that already passes on every light surface', () => {
+    expect(brandTheme('#0F6E56')?.primary).toBe('#0f6e56');
+  });
+
+  it('darkens only as needed: 4.5:1 with white and on the darkest light surface', () => {
+    for (const color of ['#1d9f73', '#ed9e27', '#3b82f6', '#e11d48', '#767676']) {
+      const theme = brandTheme(color)!;
+      expect(contrastRatio(theme.primary, '#ffffff')).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(theme.primary, '#f2f4f7')).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(theme.primaryHover, '#ffffff')).toBeGreaterThan(
+        contrastRatio(theme.primary, '#ffffff'),
+      );
+      expect(contrastRatio(theme.sidebar, '#ffffff')).toBeGreaterThanOrEqual(13);
+    }
+  });
+});

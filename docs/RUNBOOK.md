@@ -62,13 +62,15 @@ created, learner course + player at 1366 px and 360 px, no server errors). Notes
 - A running `next start` breaks (its scripts answer 500) once anything rebuilds `.next` (`pnpm verify`,
   `pnpm test:e2e`, another build): rebuild with the flag and restart it right before the demo.
 
-1. `pnpm services:up`, then `pnpm --filter api db:seed` (dev database `vachelearn`). On a fresh database set
+1. `pnpm services:up`, then `pnpm --filter api db:deploy` and `pnpm --filter api db:seed` (dev database `vachelearn`;
+   without a root env file set `DATABASE_URL` and `NODE_ENV=development` for both — run so 2026-12-04). On a fresh database set
    `SEED_PASSWORD` first and every demo account gets it. Accounts that already exist keep their password: set one per
    account with "Forgot your password?" on `/login` and the link in Mailpit (http://localhost:58025).
 2. API on :4000: `pnpm --filter api build`, then from `apps/api` start `node --enable-source-maps dist/src/main.js`
    with `NODE_ENV=development API_PORT=4000 API_HOST=127.0.0.1 DATABASE_URL=<local vachelearn URL>
-   WEB_ORIGIN=http://localhost:3000 EMAIL_PROVIDER=smtp SMTP_HOST=127.0.0.1 SMTP_PORT=51025` (or `pnpm dev` with the
-   root env file). `API_HOST=127.0.0.1` keeps the API (and `/api/docs`) off the network: every demo account shares one
+   WEB_ORIGIN=http://localhost:3000 EMAIL_PROVIDER=smtp SMTP_HOST=127.0.0.1 SMTP_PORT=51025` plus the `STORAGE_*`
+   placeholders from `.env.example` (logo and file uploads, 3.4+) (or `pnpm dev` with the root env file). Check
+   `curl http://127.0.0.1:4000/ready` → `"database":"up","storage":"up"`. `API_HOST=127.0.0.1` keeps the API (and `/api/docs`) off the network: every demo account shares one
    password, so on a client's Wi-Fi nothing else should reach it (exit-gate security review).
 3. Web on :3000: from `apps/web`, `ENABLE_DEMO_CONTENT=true API_INTERNAL_URL=http://localhost:4000 pnpm build`, then
    `ENABLE_DEMO_CONTENT=true pnpm exec next start --port 3000 -H 127.0.0.1` (local only, as above). `pnpm verify` and `pnpm test:e2e` rebuild `.next`
@@ -86,7 +88,8 @@ created, learner course + player at 1366 px and 360 px, no server errors). Notes
    demo videos); admin: Dashboard, Courses, People.
 
 Live in the demo: sign-in, sessions, workspaces, people, branches, roles, settings, audit log. Sample data: everything
-under the banner. Instructor screens still say "Not available yet" (Phase 5). Turn the flag off and rebuild to return to D-097. Never set it (or combine it with `ENABLE_DEMO_VERIFICATION`) on
+under the banner. Every unbuilt screen is a clickable demo (D-150; list in the UI spec "UI-first demo screens"),
+including instructor, classroom, surveys, commerce and platform screens; nothing on them is saved. Turn the flag off and rebuild to return to D-097. Never set it (or combine it with `ENABLE_DEMO_VERIFICATION`) on
 anything but a local machine: nothing enforces this, and real users would see sample certificates under their own names.
 
 ### Two-tenant isolation demo (Phase 2 exit gate)
