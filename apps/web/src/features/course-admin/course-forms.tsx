@@ -628,6 +628,11 @@ function CoverField({
   const [note, setNote] = React.useState<string | null>(null);
   const [uploadError, setUploadError] = React.useState<string | undefined>();
   const inputRef = React.useRef<HTMLInputElement>(null);
+  // Focus the picker once it is enabled again after a refused upload (it is disabled while uploading; UX review 3.8b).
+  const [refusals, setRefusals] = React.useState(0);
+  React.useEffect(() => {
+    if (refusals > 0) inputRef.current?.focus();
+  }, [refusals]);
   const unsaved = assetId !== savedAssetId;
 
   async function choose(event: React.ChangeEvent<HTMLInputElement>) {
@@ -646,7 +651,7 @@ function CoverField({
       return;
     }
     setUploadError(coverUploadMessage(result));
-    inputRef.current?.focus();
+    setRefusals((n) => n + 1);
   }
 
   const shownError = uploadError ?? error;
@@ -691,6 +696,8 @@ function CoverField({
                       onClick={() => {
                         onChange(null, null);
                         setNote(f.coverRemoved);
+                        // This button goes with the cover: keep the keyboard on the file picker.
+                        inputRef.current?.focus();
                       }}
                     >
                       {f.coverRemove}

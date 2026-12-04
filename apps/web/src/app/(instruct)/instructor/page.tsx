@@ -1,15 +1,10 @@
-import type { Metadata } from 'next';
-import { WorkspacePlaceholder, workspacePlaceholderMetadata } from '@/components/shell/workspace';
-import { notAvailableForRealSession } from '@/components/shell/workspace';
+import { DemoPage, demoPageMetadata } from '@/features/demo-screens/demo-page';
+import { instructorDashboardScreen } from '@/mocks/screens/classroom';
 
-// Workspace home: a placeholder until its dashboard slice (D-061).
-export async function generateMetadata(): Promise<Metadata> {
-  return workspacePlaceholderMetadata('instructor', undefined);
-}
+// UI-first demo screen (D-150); connected to the API in its own slice.
+export const generateMetadata = () =>
+  demoPageMetadata('/instructor', instructorDashboardScreen.title);
 
-export default async function Page() {
-  // Real sessions never see the Phase 1 demo data on this screen (D-097).
-  const notAvailable = await notAvailableForRealSession('/instructor');
-  if (notAvailable) return notAvailable;
-  return <WorkspacePlaceholder workspace="instructor" slug={undefined} />;
+export default function Page() {
+  return <DemoPage navPath="/instructor" {...instructorDashboardScreen} />;
 }

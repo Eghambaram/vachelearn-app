@@ -20,6 +20,9 @@ import {
   LayoutDashboard,
   LifeBuoy,
   LibraryBig,
+  MessageSquareText,
+  ShoppingCart,
+  Gauge,
   Mail,
   Settings,
   ShieldCheck,
@@ -30,6 +33,7 @@ import {
 } from 'lucide-react';
 import { switchDemoTenant } from '@/app/demo-actions';
 import { BrandLogo } from '@/components/shell/brand-logo';
+import { brandLogoUrl } from '@/lib/api/tenancy';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -67,6 +71,9 @@ const ICONS: Record<NavIcon, LucideIcon> = {
   download: Download,
   calendar: CalendarDays,
   catalog: LibraryBig,
+  survey: MessageSquareText,
+  cart: ShoppingCart,
+  gauge: Gauge,
 };
 
 type SidebarBodyProps = {
@@ -75,10 +82,18 @@ type SidebarBodyProps = {
   items: readonly NavItem[];
   /** Called after a nav link is followed (the mobile drawer closes itself). */
   onNavigate?: () => void;
+  /** The organisation's logo asset (D-147), shown next to its name; null when there is none or it could not be read. */
+  brandLogo?: string | null;
 };
 
 /** Sidebar contents, shared by the desktop sidebar and the mobile drawer. Sits on the dark `sidebar` surface. */
-export function SidebarBody({ session, workspace, items, onNavigate }: SidebarBodyProps) {
+export function SidebarBody({
+  session,
+  workspace,
+  items,
+  onNavigate,
+  brandLogo = null,
+}: SidebarBodyProps) {
   const pathname = usePathname();
   const current = activeNavId(items, pathname);
   return (
@@ -87,7 +102,7 @@ export function SidebarBody({ session, workspace, items, onNavigate }: SidebarBo
         <BrandLogo />
         <span className="sr-only"> {t.brand.homeSuffix}</span>
       </Link>
-      <WorkspaceSwitcher session={session} workspace={workspace} />
+      <WorkspaceSwitcher session={session} workspace={workspace} brandLogo={brandLogo} />
       <nav aria-label={t.nav.label} className="-mx-1 flex-1 overflow-y-auto px-1">
         <ul className="flex flex-col gap-0.5">
           {items.map((item) => {
@@ -133,16 +148,27 @@ export function SidebarBody({ session, workspace, items, onNavigate }: SidebarBo
  * Shows where the user is working: tenant + role/scope. A switcher only for users with several tenant memberships
  * (UI spec #47); platform staff see the platform label.
  */
-function WorkspaceSwitcher({ session, workspace }: { session: SessionView; workspace: Workspace }) {
+function WorkspaceSwitcher({
+  session,
+  workspace,
+  brandLogo,
+}: {
+  session: SessionView;
+  workspace: Workspace;
+  brandLogo: string | null;
+}) {
   const tenant = activeTenant(session);
   const title = tenant?.tenantName ?? t.workspaces[workspace];
   const subtitle = `${t.roles[session.role]} · ${session.scopeLabel}`;
   const [pending, startTransition] = React.useTransition();
 
   const summary = (
-    <span className="flex min-w-0 flex-col text-left">
-      <span className="truncate text-sm font-semibold text-sidebar-foreground">{title}</span>
-      <span className="truncate text-xs text-sidebar-muted">{subtitle}</span>
+    <span className="flex min-w-0 items-center gap-3">
+      {tenant && brandLogo ? <TenantLogo key={brandLogo} assetId={brandLogo} /> : null}
+      <span className="flex min-w-0 flex-col text-left">
+        <span className="truncate text-sm font-semibold text-sidebar-foreground">{title}</span>
+        <span className="truncate text-xs text-sidebar-muted">{subtitle}</span>
+      </span>
     </span>
   );
 
@@ -174,5 +200,27 @@ function WorkspaceSwitcher({ session, workspace }: { session: SessionView; works
         </DropdownMenuRadioGroup>
       </DropdownMenuContent>
     </DropdownMenu>
+  );
+}
+
+/**
+ * The organisation's logo next to its name (Slice 3.8b; D-147): decorative, since the name is written beside it. On a
+ * white tile so any logo stays visible on the dark sidebar; hidden if the image cannot be loaded (e.g. just removed).
+ */
+function TenantLogo({ assetId }: { assetId: string }) {
+  const [failed, setFailed] = React.useState(false);
+  if (failed) return null;
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- a signed, short-lived link: next/image would cache it
+    <img
+      src={brandLogoUrl(assetId)}
+      alt=""
+      data-testid="tenant-logo"
+      // 40 px tall, as wide as the logo's shape needs up to 7 rem: a wide logo stays legible (UX review 3.8b).
+      className="h-10 w-auto max-w-28 shrink-0 rounded-md object-contain p-1"
+      // The light surface token: logos are made for light backgrounds (D-147).
+      style={{ backgroundColor: 'var(--vl-color-surface)' }}
+      onError={() => setFailed(true)}
+    />
   );
 }

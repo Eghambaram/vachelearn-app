@@ -9,14 +9,24 @@ const SECTIONS = [
   { href: '/admin/settings', label: t.settings.general },
   { href: '/admin/settings/people', label: t.settings.jobRoles },
   { href: '/admin/settings/catalog', label: t.settings.catalog },
+  { href: '/admin/settings/branding', label: t.settings.branding },
+  // UI-first demo screen (D-150): listed only while demo content is on, until slice 5.6 builds it.
+  { href: '/admin/settings/notifications', label: t.settings.notifications, demoOnly: true },
 ] as const;
 
-/** The settings sections (UI spec #30, #53): links, the current one marked for assistive technology. */
-export function SettingsNav({ current }: { current: (typeof SECTIONS)[number]['href'] }) {
+/** The settings sections (UI spec #30, #53; branding 3.8b): links, the current one marked for assistive technology. */
+export function SettingsNav({
+  current,
+  demoContent = false,
+}: {
+  current: (typeof SECTIONS)[number]['href'];
+  /** The session's `demoContent`: shows the demo-only sections. */
+  demoContent?: boolean;
+}) {
   return (
     <nav aria-label={t.settings.nav}>
       <ul className="flex flex-wrap gap-2 border-b pb-2">
-        {SECTIONS.map((section) => {
+        {SECTIONS.filter((s) => demoContent || !('demoOnly' in s)).map((section) => {
           const active = section.href === current;
           return (
             <li key={section.href}>

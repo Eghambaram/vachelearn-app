@@ -19,8 +19,20 @@ describe('navigation per role (demo permissions from the matrix)', () => {
     ]);
   });
 
-  it('tenant admin sees every admin item', () => {
-    expect(visibleIds('tenant_admin')).toEqual(NAV.admin.map((item) => item.id));
+  it('tenant admin sees every admin item except the demo-only ones', () => {
+    expect(visibleIds('tenant_admin')).toEqual(
+      NAV.admin.filter((item) => !item.demoOnly).map((item) => item.id),
+    );
+  });
+
+  it('shows demo-only items (D-150) only while demo content is on', () => {
+    const perms = DEMO_ROLE_PERMISSIONS.tenant_admin;
+    const demoOnly = NAV.admin.filter((item) => item.demoOnly).map((item) => item.id);
+    expect(demoOnly.length).toBeGreaterThan(0);
+    const off = navFor('admin', perms).map((item) => item.id);
+    const on = navFor('admin', perms, { demoContent: true }).map((item) => item.id);
+    expect(off.filter((id) => demoOnly.includes(id))).toEqual([]);
+    expect(on).toEqual(NAV.admin.map((item) => item.id));
   });
 
   it('branch admin cannot see the assessment builder', () => {

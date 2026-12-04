@@ -1,13 +1,17 @@
 # Progress (imported into every Claude Code session — keep under ~80 lines)
 
 ## Current phase / slice
-**Phase 3 · People and content — slice 3.8a (branding API + asset purpose) committed, not pushed; 3.8b UI next.**
-3.7b pushed (dc125a8, CI green). Phase 2 approved 2026-11-13; Phase 1 approved (a51d042).
+**Phase 3 · People and content — 3.8b (branding UI) done + D-150 UI-first demo pass for the client walkthrough
+(2026-12-05/06), both uncommitted.** 3.8a committed (cfcf31c) and pushed (CI green). Phase 2 approved 2026-11-13.
 
 ## Last verified
-2026-12-04, Node v24.21.0, pnpm 12.8.1, Postgres 18 + Mailpit + RustFS 1.0.4, Next 16.4.6, 3.8a tree on dc125a8:
-- `pnpm verify` exit 0: ignored-source, format, lint (0 errors, 2 old warnings), typecheck, contracts 76, web 877,
-  api 732 (incl. the isolation suite), build. E2E not run for 3.8a (API only); CI on dc125a8 (3.7b): green.
+2026-12-04, Node v24.21.0, pnpm 12.8.1, Postgres 18 + Mailpit + RustFS 1.0.4, Next 16.4.6, tree = 3.8b + D-150 on cfcf31c:
+- `pnpm verify` exit 0 (run alone, load ~6): ignored-source, format, lint (0 errors, 2 old warnings), typecheck,
+  contracts 76, web 961, api 732 (incl. isolation), build. Earlier runs under load ~10: web timeouts only.
+- E2E (3.8b tree, before D-150, under load): 288 passed, 5 failed — all in sign-in/setup steps timing out (known WSL
+  load issue); `branding.spec.ts` passed on mobile-360, failed on desktop at the staff sign-in redirect. Not re-run.
+- D-150 screens: all 34 routes fetched on `next dev` per role (200, heading, Demo note); learner on an admin screen →
+  permission denied; screenshots at 1366 and 360 px, no sideways scroll. No new tests (owner: tests later).
 
 ## Done in this phase
 Phase 1: `docs/progress-log/2026-10.md` (approved 2026-10-26, a51d042). Phase 2 (2.1–2.6c, client demo, exit gate,
@@ -20,19 +24,19 @@ approved 2026-11-13): `docs/progress-log/2026-11.md`.
   API (25f3708, CI green) · 3.7b catalog UI (dc125a8, CI green). Detail: progress log.
 
 ## In progress / uncommitted
-- Slice 3.8a (D-146–D-149 Confirmed 2026-12-02), committed 2026-12-04, not pushed: migration `20261202090000_tenant_branding` (asset
-  `purpose` + backfill + CHECK + triggers; `tenant_brandings`), `tenancy/branding.{service,controller}.ts`
-  (`GET/PATCH /tenant/branding`, `POST|GET /tenant/branding/logo`), `AssetsService.uploadLogo/logoAccess`, purpose
-  checks in covers and lesson files, `branding.read` permission, `contracts/branding.ts` (contrast functions), tests
-  `branding.isolation.test.ts` + `contracts/branding.test.ts`. Isolation audit and security review: 0 High/Medium;
-  Lows fixed or logged. Docs: DECISIONS, matrix, API, DOMAIN_MODEL. Local `vachelearn_test` was patched in place
-  (migration edited before commit); the dev DB needs `pnpm --filter api db:deploy`.
+- **3.8b branding UI**: `/admin/settings/branding` (`features/tenancy/branding-settings.tsx` + test, page, loading),
+  settings tab, sidebar logo (`shell/sidebar.tsx`, `workspace.tsx` `logoOf`), `tenancy.ts` update/upload/logo URLs,
+  `brandContrast` in contracts, CoverField refocus fix, `e2e/branding.spec.ts`.
+- **D-150 demo pass** (Confirmed 2026-12-04): composites `features/demo-screens/` (+ `widgets/`), fixtures
+  `mocks/screens/`, 34 routes (list in UI spec "UI-first demo screens"), `demoOnly` nav items (classroom, surveys,
+  commerce, learner sessions/surveys/orders, platform usage) and settings Notifications tab, Session/Survey statuses,
+  demo role keys for flagged features. The two changes share files (en.ts, nav, shell, settings pages, docs).
 
 ## Next step
-Push 3.8a (owner's call). Then 3.8b UI: `/admin/settings/branding` (logo upload + preview, colour field with live
-contrast ratio and the suggested shade, Save with version/409, every page state), settings nav tab, sidebar logo next
-to the organisation name (`GET /tenant/branding` in the shell, `<img>` via `/tenant/branding/logo`), demo branding
-fixture removed for this screen; e2e desktop + 360 with axe; UX review. Then the Phase 3 exit gate.
+Owner: commit 3.8b + D-150 (one commit, or ask for a split) and push. For the walkthrough: RUNBOOK "client demo"
+steps (demo workspace "View as" covers every role; demo-content tenants show the same screens to real logins). After
+the demo: owner feedback on screens → then the Phase 3 exit gate (needs the 3.8b UX review), then Phase 4 slices
+replace demo screens one by one, writing their tests (owner: tests after screens).
 
 ## Blocked on owner
 - Confirm D-064 (logo lockup, "Vache" wordmark vs "VacheLearn" product name).

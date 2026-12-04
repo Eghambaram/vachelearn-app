@@ -11,6 +11,7 @@ import { AppShell } from '@/components/shell/app-shell';
 import { SessionUnavailableState } from '@/components/shell/session-unavailable';
 import { Button } from '@/components/ui/button';
 import { getSession, SessionUnavailableError } from '@/lib/api/session';
+import { readBranding } from '@/lib/api/tenancy-server';
 import { navItemFor, phaseFor } from '@/lib/auth/session-view';
 import { ROLE_WORKSPACE, WORKSPACE_HOME, type Workspace } from '@/lib/api/session-types';
 import { isDemoWorkspacesEnabled } from '@/lib/dev-tools';
@@ -58,10 +59,22 @@ export async function WorkspaceLayout({
     );
   }
   return (
-    <AppShell session={session} workspace={workspace}>
+    <AppShell session={session} workspace={workspace} brandLogo={await logoOf(session)}>
       {children}
     </AppShell>
   );
+}
+
+/**
+ * The organisation's logo for the sidebar (Slice 3.8b; D-147, D-148): real sessions in a tenant with `branding.read`.
+ * Never blocks the workspace: a failed read just shows no logo.
+ */
+async function logoOf(session: Awaited<ReturnType<typeof getSession>>): Promise<string | null> {
+  if (session.demo || !session.activeTenantId || !session.permissions.includes('branding.read')) {
+    return null;
+  }
+  const branding = await readBranding().catch(() => null);
+  return branding?.ok ? (branding.data.logo?.assetId ?? null) : null;
 }
 
 /**

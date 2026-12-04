@@ -1,4 +1,5 @@
 import {
+  BrandingView,
   BranchListPage,
   BranchView,
   JobRoleListPage,
@@ -23,3 +24,6 @@ export const readTenantSettings = () =>
 
 export const readJobRoles = (query: Record<string, string | undefined> = {}) =>
   serverRead(`/job-roles${queryString(query)}`, (d) => JobRoleListPage.parse(d));
+
+/** The organisation's branding (Slice 3.8b): the settings page and the sidebar logo (D-147, D-148). */
+export const readBranding = () => serverRead('/tenant/branding', (d) => BrandingView.parse(d));

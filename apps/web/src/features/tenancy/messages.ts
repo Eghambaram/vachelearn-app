@@ -68,3 +68,23 @@ export function fieldMessages<K extends string>(
   }
   return out;
 }
+
+/** Our sentences for refused branding saves (Slice 3.8b). Field refusals are shown on their fields by the form. */
+export function brandingErrorMessage(result: Failure): string {
+  if (result.status === 422) return t.branding.errors.invalid;
+  return common(result, t.branding.errors);
+}
+
+/** Our sentences for a refused logo upload (D-132: type from the contents, 5 MB). */
+export function logoUploadMessage(result: Failure): string {
+  const e = t.branding.errors;
+  const field = result.error.fieldErrors?.[0];
+  if (field?.field === 'file') {
+    if (field.code === 'type_not_allowed') return e.logoType;
+    if (field.code === 'too_large') return e.logoTooLarge;
+    if (field.code === 'empty') return e.logoEmpty;
+    return e.logoFailed;
+  }
+  if (result.status === 422) return e.logoFailed;
+  return common(result, e);
+}

@@ -9,7 +9,8 @@ const t = getMessages();
  * (docs/ROLE_PERMISSION_MATRIX.md) — hiding an item is never authorization; the API re-checks every request.
  * Items for screens not built yet open a "Planned for slice N" page (D-061); `slice` says which slice builds the
  * screen (demo screens in 1.5, real ones later). Feature-flagged screens (classroom, surveys, commerce — D-031) and
- * undecided ones (D-027 usage, D-043 candidates) are left out until their flag or decision exists.
+ * undecided ones (D-027 usage) are `demoOnly`: shown only while demo content is on, for the UI-first demo pass
+ * (D-150), until their flag or decision exists. D-043 candidates stay out.
  */
 
 /** Icon names resolved to lucide components on the client (components cannot cross the server/client boundary). */
@@ -33,7 +34,10 @@ export type NavIcon =
   | 'chart'
   | 'download'
   | 'calendar'
-  | 'catalog';
+  | 'catalog'
+  | 'survey'
+  | 'cart'
+  | 'gauge';
 
 export type NavItem = {
   id: string;
@@ -45,6 +49,8 @@ export type NavItem = {
   slice: string;
   /** Other path prefixes that belong to this item (e.g. the player belongs to "My learning"). */
   matches?: readonly string[];
+  /** Shown only in demo sessions and demo-content tenants (D-150): a flagged or undecided feature's demo screen. */
+  demoOnly?: true;
 };
 
 export const NAV: Record<Workspace, readonly NavItem[]> = {
@@ -96,6 +102,15 @@ export const NAV: Record<Workspace, readonly NavItem[]> = {
       icon: 'settings',
       permission: 'platform.settings.read',
       slice: '7.4',
+    },
+    {
+      id: 'usage',
+      label: t.nav.usage,
+      href: '/platform/usage',
+      icon: 'gauge',
+      permission: 'analytics.read',
+      slice: '6.6',
+      demoOnly: true,
     },
   ],
   admin: [
@@ -194,6 +209,33 @@ export const NAV: Record<Workspace, readonly NavItem[]> = {
       icon: 'compliance',
       permission: 'compliance.read',
       slice: '5.1',
+    },
+    {
+      id: 'classroom',
+      label: t.nav.classroom,
+      href: '/admin/classroom',
+      icon: 'calendar',
+      permission: 'class_session.manage',
+      slice: '5.5',
+      demoOnly: true,
+    },
+    {
+      id: 'surveys',
+      label: t.nav.surveys,
+      href: '/admin/surveys',
+      icon: 'survey',
+      permission: 'survey.results.read',
+      slice: '5.4',
+      demoOnly: true,
+    },
+    {
+      id: 'commerce',
+      label: t.nav.commerce,
+      href: '/admin/commerce',
+      icon: 'cart',
+      permission: 'order.read',
+      slice: '6.1',
+      demoOnly: true,
     },
     {
       id: 'reports',
@@ -304,13 +346,46 @@ export const NAV: Record<Workspace, readonly NavItem[]> = {
       permission: 'certificate.read',
       slice: '1.5',
     },
+    {
+      id: 'sessions',
+      label: t.nav.classroom,
+      href: '/learn/sessions',
+      icon: 'calendar',
+      permission: 'class_session.register',
+      slice: '5.5',
+      demoOnly: true,
+    },
+    {
+      id: 'surveys',
+      label: t.nav.surveys,
+      href: '/learn/surveys',
+      icon: 'survey',
+      permission: 'survey.respond',
+      slice: '5.4',
+      demoOnly: true,
+    },
+    {
+      id: 'orders',
+      label: t.nav.myOrders,
+      href: '/learn/orders',
+      icon: 'cart',
+      permission: 'order.read',
+      slice: '6.3',
+      demoOnly: true,
+    },
   ],
 };
 
 /** The items a session may see in a workspace, in definition order. */
-export function navFor(workspace: Workspace, permissions: readonly string[]): NavItem[] {
+export function navFor(
+  workspace: Workspace,
+  permissions: readonly string[],
+  { demoContent = false }: { demoContent?: boolean } = {},
+): NavItem[] {
   const granted = new Set(permissions);
-  return NAV[workspace].filter((item) => granted.has(item.permission));
+  return NAV[workspace].filter(
+    (item) => granted.has(item.permission) && (demoContent || !item.demoOnly),
+  );
 }
 
 /** The nav item whose page this exact path is (placeholder pages exist only for these). */

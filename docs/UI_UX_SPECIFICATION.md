@@ -99,6 +99,22 @@ app never sets.
 | Order | Pending · Paid · Failed · Cancelled · Refunded · Partially Refunded |
 | Job / export | Queued · Running · Succeeded · Failed · Retrying |
 | Invitation (3.1) | Pending · Expired · Accepted · Cancelled (stored `revoked`; Expired is derived from the expiry date) |
+| Classroom session (D-150 demo; 5.5) | Scheduled · Completed · Cancelled (**Proposed**: Scheduled blue, Completed green, Cancelled grey) |
+| Survey (D-150 demo; 5.4) | Draft · Open · Closed (**Proposed**: Draft neutral, Open green, Closed grey) |
+
+### UI-first demo screens (D-150, 2026-12-04)
+
+Clickable demo screens on sample data, labelled Demo with a "nothing is saved" note; real sessions outside demo
+content see "not available yet" (D-097). Each is replaced by its real slice. Routes: `/admin/assignments` (+ `/[id]`,
+overdue tab) #23/#33 · `/admin/progress` #32 · `/admin/assessments` (+ question bank tab, `/builder`, `/results`) #24
+· `/admin/certificates` (issued, expiring, template) #25 · `/admin/compliance` (status, requirements) #26/#34 ·
+`/admin/classroom` (+ `/[id]` attendance) #28 · `/admin/surveys` #27 · `/admin/commerce` (orders, prices,
+reconciliation) #48 · `/admin/analytics` (trends, saved reports) #50 · `/admin/exports` #51 ·
+`/admin/settings/notifications` #54 · `/admin/reports/branch-comparison` #58 · `/instructor` (+ `/sessions`,
+`/sessions/[id]`, `/courses`, `/results`) #35–38 · `/learn/sessions` #44 · `/learn/surveys` #45 · `/learn/orders` (+
+`/result`) #49/#6 · `/platform/tenants` (+ `/[slug]` with suspend and support session) #8/#9/#55 · `/platform/users`
+#10 · `/platform/audit` #13 · `/platform/settings` #12 · `/platform/usage` #14. Not built: #11 (not scheduled), #46
+`/account/notifications`.
 
 ### Status tones (implemented in Slice 1.3a — `apps/web/src/lib/status.ts`, `StatusBadge`)
 
@@ -361,7 +377,7 @@ means), and the publish confirmation says whether the version will be in the cat
 | 27 | Surveys and results | `/admin/surveys` | TA (results: LM, CV) | Build, publish, close, view results | Surveys, aggregates | 5.4 · R3 | — | surveys flag, D-020 |
 | 28 | Classroom sessions and attendance | `/admin/classroom` | TA, BA, LM | Create session, manage roster, cancel/reopen | ClassSessions, registrations | 5.5 · R3 | 05 | classroom flag, D-019 |
 | 29 | Reports, filters and exports | `/admin/reports` · `/admin/reports/[reportKey]` | TA, BA, LM, CV | Filter, view scope banner, export CSV | Report rows + totals | Demo 1.5.8 · real 4.7, 5.2–5.3 | 07 | — |
-| 30 | Branding and settings | `/admin/settings` · `/admin/settings/branding` | TA | Edit general settings, logo, colour (contrast-checked) | TenantSetting, TenantBranding | 2.5 (general) · 3.8 (branding) | 07 | Website/page builder, email-template tabs: D-043 / 5.6 |
+| 30 | Branding and settings | `/admin/settings` · `/admin/settings/branding` | TA | Edit general settings, logo, colour (contrast-checked) | TenantSetting, TenantBranding | 2.5 (general) · 3.8 (branding: `/admin/settings/branding`, a settings tab; logo upload checked by content, previewed, saved with the form, removable; primary colour as hex text + native picker, contrast against white shown as typed ("Contrast against white: N:1", passes/too low in text), the nearest darker passing shade with "Use #rrggbb", a text preview only for a passing colour, "Use VacheLearn’s colour"; a failing colour is refused on the field before sending (the API refuses it too, D-146); version check + Reload on conflict; Branch Admins and other readers see it read-only. The logo shows in the sidebar next to the organisation name for every member, decorative, on a white tile, D-147) | 07 | Website/page builder, email-template tabs: D-043 / 5.6 |
 
 ### Branch Admin / Learning Manager
 

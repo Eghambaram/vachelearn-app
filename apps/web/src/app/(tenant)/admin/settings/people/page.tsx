@@ -29,7 +29,7 @@ export default async function JobRolesPage() {
   return (
     <>
       <PageHeader title={t.settings.title} description={j.description} />
-      <SettingsNav current="/admin/settings/people" />
+      <SettingsNav current="/admin/settings/people" demoContent={session.demoContent} />
       {result.ok ? (
         <JobRoles initial={result.data} editable={perms.has('reference_data.manage')} />
       ) : (

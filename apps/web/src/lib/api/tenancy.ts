@@ -1,4 +1,6 @@
 import {
+  AssetView,
+  BrandingView,
   BranchListPage,
   BranchView,
   JobRoleListPage,
@@ -8,6 +10,7 @@ import {
   type CreateBranchBody,
   type JobRoleListQuery,
   type UpdateBranchBody,
+  type UpdateBrandingBody,
   type UpdateTenantSettingsBody,
 } from '@vachelearn/contracts';
 import { call, queryString } from './browser';
@@ -81,3 +84,26 @@ export const setJobRoleActive = (
     { method: 'POST', body: { reason }, csrfToken },
     jobRole,
   );
+
+/** Saves the organisation's colour and/or logo (Slice 3.8b; D-146), naming the version read. */
+export const updateBranding = (body: UpdateBrandingBody, csrfToken: string) =>
+  call('/tenant/branding', { method: 'PATCH', body, csrfToken }, (d) => BrandingView.parse(d));
+
+/** Uploads a logo image (D-149: a `tenant_logo` asset); it becomes the logo when saved with `updateBranding`. */
+export function uploadBrandLogo(file: File, csrfToken: string) {
+  const form = new FormData();
+  form.append('file', file, file.name);
+  return call('/tenant/branding/logo', { method: 'POST', body: form, csrfToken }, (d) =>
+    AssetView.parse(d),
+  );
+}
+
+/*
+ * Where the organisation's logo is shown from (D-148): the API checks `branding.read` on every load and redirects to
+ * a 5-minute link. `v` names the logo asset, so a changed logo is fetched again instead of reusing the old image (the
+ * API ignores it). A just-uploaded logo, before it is saved, goes through the asset route, which checks access too.
+ */
+export const brandLogoUrl = (assetId: string) =>
+  `/api/v1/tenant/branding/logo?v=${encodeURIComponent(assetId)}`;
+
+export const pendingLogoUrl = (assetId: string) => `/api/v1/assets/${id(assetId)}/content`;

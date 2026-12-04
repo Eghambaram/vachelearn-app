@@ -56,6 +56,15 @@ export const DEMO_ROLE_PERMISSIONS: Record<RoleKey, readonly string[]> = {
     'analytics.read',
     'audit.read',
     'tenant_settings.read',
+    // Flagged features (D-031), for the UI-first demo screens (D-150); grants as in role-grants.ts.
+    'class_session.manage',
+    'attendance.record',
+    'survey.manage',
+    'survey.results.read',
+    'offer.manage',
+    'order.read',
+    'order.refund',
+    'notification_template.manage',
   ],
   branch_admin: [
     'report.read',
@@ -73,6 +82,8 @@ export const DEMO_ROLE_PERMISSIONS: Record<RoleKey, readonly string[]> = {
     'analytics.read',
     'audit.read',
     'tenant_settings.read',
+    'class_session.manage',
+    'attendance.record',
   ],
   learning_manager: [
     'report.read',
@@ -87,6 +98,8 @@ export const DEMO_ROLE_PERMISSIONS: Record<RoleKey, readonly string[]> = {
     'report.export',
     'analytics.read',
     'tenant_settings.read',
+    'class_session.manage',
+    'survey.results.read',
   ],
   compliance_viewer: [
     'report.read',
@@ -101,6 +114,7 @@ export const DEMO_ROLE_PERMISSIONS: Record<RoleKey, readonly string[]> = {
     'analytics.read',
     'audit.read',
     'tenant_settings.read',
+    'survey.results.read',
   ],
   instructor: [
     'user.read',
@@ -121,6 +135,9 @@ export const DEMO_ROLE_PERMISSIONS: Record<RoleKey, readonly string[]> = {
     'attempt.review',
     'certificate.read',
     'compliance.read',
+    'class_session.register',
+    'survey.respond',
+    'order.read',
   ],
 };
 

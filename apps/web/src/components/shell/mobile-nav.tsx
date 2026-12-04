@@ -17,6 +17,7 @@ export function MobileNav(props: {
   session: SessionView;
   workspace: Workspace;
   items: readonly NavItem[];
+  brandLogo?: string | null;
 }) {
   const [open, setOpen] = React.useState(false);
   return (

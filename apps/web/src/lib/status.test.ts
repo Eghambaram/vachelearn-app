@@ -22,6 +22,8 @@ describe('status vocabulary', () => {
       'jobRole',
       'member',
       'order',
+      'session',
+      'survey',
       'tenant',
     ]);
   });

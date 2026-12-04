@@ -45,6 +45,9 @@ export const STATUS_VOCABULARY = {
     refunded: 'muted',
     partially_refunded: 'warning',
   },
+  // Classroom sessions (5.5) and surveys (5.4): planned/open is in progress, done is green, cancelled/closed grey.
+  session: { scheduled: 'info', completed: 'success', cancelled: 'muted' },
+  survey: { draft: 'neutral', open: 'success', closed: 'muted' },
   job: {
     queued: 'info',
     running: 'info',

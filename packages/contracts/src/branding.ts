@@ -45,8 +45,13 @@ export function contrastRatio(a: string, b: string) {
 /** Ratio shown to people: rounded down to 2 decimals, so "4.50" is never shown for 4.499. */
 export const displayRatio = (ratio: number) => Math.floor(ratio * 100) / 100;
 
-export const passesBrandContrast = (hex: string) =>
-  contrastRatio(hex, '#ffffff') >= BRAND_MIN_CONTRAST;
+/** D-146: a `#rrggbb` colour's contrast against white, the one the guard measures. */
+export const brandContrast = (hex: string) => contrastRatio(hex, '#ffffff');
+
+export const passesBrandContrast = (hex: string) => brandContrast(hex) >= BRAND_MIN_CONTRAST;
+
+/** An example colour for help text and the colour picker's start: VacheLearn's own primary (UI spec, tokens). */
+export const BRAND_COLOR_EXAMPLE = '#0f6e56';
 
 /**
  * D-146: the nearest darker shade of `hex` that passes against white — the same hue, each channel scaled down by the

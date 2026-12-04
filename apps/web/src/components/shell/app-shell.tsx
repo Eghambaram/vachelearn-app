@@ -22,13 +22,16 @@ const t = getMessages();
 export function AppShell({
   session,
   workspace,
+  brandLogo = null,
   children,
 }: {
   session: SessionView;
   workspace: Workspace;
+  /** The organisation's logo asset id for the sidebar (D-147); null when there is none. */
+  brandLogo?: string | null;
   children: React.ReactNode;
 }) {
-  const items = navFor(workspace, session.permissions);
+  const items = navFor(workspace, session.permissions, { demoContent: session.demoContent });
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
       <SkipLink />
@@ -36,7 +39,7 @@ export function AppShell({
         aria-label={t.shell.sidebarLabel}
         className="surface-dark sticky top-0 hidden h-dvh bg-sidebar text-sidebar-foreground lg:block"
       >
-        <SidebarBody session={session} workspace={workspace} items={items} />
+        <SidebarBody session={session} workspace={workspace} items={items} brandLogo={brandLogo} />
       </aside>
       <div className="flex min-w-0 flex-col">
         {session.demo ? (
@@ -48,7 +51,12 @@ export function AppShell({
         <div className="sticky top-0 z-10">
           {session.support ? <SupportBanner support={session.support} /> : null}
           <header className="relative flex h-14 items-center gap-2 border-b bg-card px-2 sm:px-4 lg:px-6">
-            <MobileNav session={session} workspace={workspace} items={items} />
+            <MobileNav
+              session={session}
+              workspace={workspace}
+              items={items}
+              brandLogo={brandLogo}
+            />
             <div className="flex-1" />
             <Link
               href="/help"

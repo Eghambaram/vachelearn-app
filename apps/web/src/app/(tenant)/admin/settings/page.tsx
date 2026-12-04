@@ -18,7 +18,7 @@ export const metadata: Metadata = { title: s.title };
 
 export const dynamic = 'force-dynamic';
 
-/** Organisation settings — general (UI spec #30; Slice 2.5c). Branding arrives in 3.8. */
+/** Organisation settings — general (UI spec #30; Slice 2.5c). Branding has its own section (3.8b). */
 export default async function SettingsPage() {
   const session = await getSession();
   if (session.demo) return <RealDataOnly />;
@@ -30,7 +30,7 @@ export default async function SettingsPage() {
   return (
     <>
       <PageHeader title={s.title} description={s.description} />
-      <SettingsNav current="/admin/settings" />
+      <SettingsNav current="/admin/settings" demoContent={session.demoContent} />
       {!result.ok ? (
         <ErrorState
           requestId={result.error.requestId === 'none' ? undefined : result.error.requestId}

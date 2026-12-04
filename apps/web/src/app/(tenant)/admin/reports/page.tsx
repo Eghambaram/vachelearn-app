@@ -52,6 +52,25 @@ export default async function ReportsPage() {
               </Link>
             </Card>
           </li>
+          {/* UI-first demo screen (D-150): listed only while demo content is on, until slice 5.2. */}
+          {session.demoContent ? (
+            <li>
+              <Card className="h-full px-(--card-spacing)">
+                <h2 className="flex items-center gap-2 text-base font-semibold">
+                  <ClipboardList aria-hidden="true" className="size-5 text-primary" />
+                  {r.branchComparisonTitle}
+                </h2>
+                <p className="text-sm text-muted-foreground">{r.branchComparisonSummary}</p>
+                <Link
+                  href="/admin/reports/branch-comparison"
+                  className="mt-auto w-fit text-sm font-medium text-primary underline-offset-4 hover:underline"
+                >
+                  {r.open}
+                  <span className="sr-only"> ({r.branchComparisonTitle})</span>
+                </Link>
+              </Card>
+            </li>
+          ) : null}
         </ul>
       ) : (
         <EmptyState icon={<FileBarChart />} title={r.noneTitle} description={r.noneBody} />

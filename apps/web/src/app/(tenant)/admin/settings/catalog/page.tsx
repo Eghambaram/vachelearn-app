@@ -36,7 +36,9 @@ export default async function CatalogSettingsPage() {
   return (
     <>
       <PageHeader title={t.settings.title} description={t.catalogAdmin.description} />
-      {perms.has('tenant_settings.read') ? <SettingsNav current="/admin/settings/catalog" /> : null}
+      {perms.has('tenant_settings.read') ? (
+        <SettingsNav current="/admin/settings/catalog" demoContent={session.demoContent} />
+      ) : null}
       {categories.ok && tags.ok ? (
         <div className="flex flex-col gap-8">
           <CatalogItems kind="category" initial={categories.data} editable={editable} />
