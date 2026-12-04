@@ -20,7 +20,7 @@ test.describe('Compliance report on demo data (Slice 1.5.8)', () => {
   }) => {
     await asRole(page, 'tenant_admin', baseURL!);
     await page.goto('/admin/reports');
-    await page.getByRole('link', { name: /Open report/ }).click();
+    await page.getByRole('link', { name: /Open report.*Compliance status/ }).click();
     await expect(page).toHaveURL(new RegExp(`${REPORT}$`));
     await expect(page.getByRole('heading', { level: 1, name: 'Compliance status' })).toBeVisible();
     await expect(page.locator('[data-slot="page-header"] [data-slot="demo-badge"]')).toBeVisible();

@@ -20,7 +20,8 @@ function mainNav(page: Page) {
 const EXPECTED_NAV: Record<string, { home: string; links: string[] }> = {
   platform_super_admin: {
     home: '/platform',
-    links: ['Dashboard', 'Tenants', 'Platform users', 'Audit log', 'System settings'],
+    // Demo workspaces show the demo-only items (D-150): Usage here, flagged features below.
+    links: ['Dashboard', 'Tenants', 'Platform users', 'Audit log', 'System settings', 'Usage'],
   },
   tenant_admin: {
     home: '/admin',
@@ -37,6 +38,9 @@ const EXPECTED_NAV: Record<string, { home: string; links: string[] }> = {
       'Assessments',
       'Certificates',
       'Compliance',
+      'Classroom sessions',
+      'Surveys',
+      'Commerce',
       'Reports',
       'Analytics',
       'Exports',
@@ -55,6 +59,7 @@ const EXPECTED_NAV: Record<string, { home: string; links: string[] }> = {
       'Team progress',
       'Certificates',
       'Compliance',
+      'Surveys',
       'Reports',
       'Analytics',
       'Exports',
@@ -65,7 +70,15 @@ const EXPECTED_NAV: Record<string, { home: string; links: string[] }> = {
   instructor: { home: '/instructor', links: ['Dashboard', 'Sessions', 'Courses', 'Results'] },
   learner: {
     home: '/learn',
-    links: ['Dashboard', 'My learning', 'Course catalog', 'My certificates'],
+    links: [
+      'Dashboard',
+      'My learning',
+      'Course catalog',
+      'My certificates',
+      'Classroom sessions',
+      'Surveys',
+      'My orders',
+    ],
   },
 };
 
@@ -97,7 +110,7 @@ test.describe('workspace shell at 1440 px (Slice 1.4)', () => {
     page,
   }) => {
     await page.goto('/admin');
-    // Assignments is still a placeholder screen (slice 4.1), so this checks the D-061 page too (Groups became real in 3.2).
+    // Assignments is a UI-first demo screen (D-150) until slice 4.1.
     const item = mainNav(page).getByRole('link', { name: 'Assignments' });
     for (let i = 0; i < 30 && !(await item.evaluate((el) => el === document.activeElement)); i++) {
       await page.keyboard.press('Tab');
@@ -107,7 +120,7 @@ test.describe('workspace shell at 1440 px (Slice 1.4)', () => {
     await expect(page).toHaveURL(/\/admin\/assignments$/);
     await expect(page.getByRole('heading', { level: 1, name: 'Assignments' })).toBeVisible();
     await expect(item).toHaveAttribute('aria-current', 'page');
-    await expect(page.getByText('Planned for slice 4.1')).toBeVisible();
+    await expect(page.getByText(/^Demo screen — sample data\./)).toBeVisible();
     await expect(page).toHaveTitle('Assignments · VacheLearn');
   });
 
