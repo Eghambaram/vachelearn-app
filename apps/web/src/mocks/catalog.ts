@@ -165,6 +165,8 @@ export function catalogCourses(demoTenantId: string, now: Date): CatalogCourse[]
         moduleCount: modules.length,
         lessonCount: lessons.length,
         durationMinutes: lessons.reduce((sum, lesson) => sum + lesson.durationMinutes, 0),
+        // Sample prices for the demo pass (D-150): every third course is paid, the rest free.
+        price: index % 3 === 2 ? { amountMinor: 149900 + index * 10000, currency: 'INR' } : null,
       };
     });
 }

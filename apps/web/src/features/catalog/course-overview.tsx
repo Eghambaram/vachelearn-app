@@ -19,10 +19,13 @@ export function CourseOverview({
   course,
   action,
   badge,
+  share,
 }: {
   course: CatalogCourse;
   action: React.ReactNode;
   badge?: React.ReactNode;
+  /** A share button for this page (D-150 demo pass). */
+  share?: React.ReactNode;
 }) {
   const lessons = course.modules.flatMap((m) => m.lessons);
   return (
@@ -35,7 +38,10 @@ export function CourseOverview({
             </p>
             {badge}
           </div>
-          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{course.title}</h1>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{course.title}</h1>
+            {share ? <div className="shrink-0">{share}</div> : null}
+          </div>
           <p className="max-w-2xl text-lg text-muted-foreground">{course.summary}</p>
           <CourseMeta course={course} />
         </header>

@@ -766,3 +766,20 @@ export const notificationsScreen: Screen = {
     ],
   },
 };
+
+/** My documents (D-150 demo pass; D-153 Needs decision): reference material from the organisation and the learner. */
+export const learnerDocumentsScreen: Screen = {
+  title: 'My documents',
+  description:
+    'SOPs, work instructions and slide decks from your organisation, and files you keep with your training.',
+  breadcrumbs: [LEARN, { label: 'My documents' }],
+  spec: {
+    kpis: [
+      { label: 'Documents', value: '8', helper: '6 from your organisation' },
+      { label: 'Updated this month', value: '3', helper: 'Lockout SOP v4 is new' },
+      { label: 'Pinned', value: '1', helper: 'Star a document to keep it on top' },
+      { label: 'Storage used', value: '13 MB', helper: 'of 500 MB for your uploads' },
+    ],
+    sections: [{ kind: 'widget', widget: 'my-documents' }],
+  },
+};

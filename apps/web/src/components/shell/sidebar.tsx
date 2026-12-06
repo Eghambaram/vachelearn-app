@@ -10,17 +10,22 @@ import {
   BookOpen,
   Building2,
   CalendarDays,
+  ChevronDown,
   ChevronsUpDown,
   ClipboardCheck,
   ClipboardList,
   Download,
   FileText,
+  FolderOpen,
   GitBranch,
   History,
   LayoutDashboard,
   LifeBuoy,
   LibraryBig,
   MessageSquareText,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Route,
   ShoppingCart,
   Gauge,
   Mail,
@@ -43,9 +48,10 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { activeTenant, type SessionView, type Workspace } from '@/lib/api/session-types';
-import { activeNavId, type NavIcon, type NavItem } from '@/lib/nav';
+import { activeNavId, groupNav, type NavIcon, type NavItem } from '@/lib/nav';
 import { cn } from '@/lib/utils';
 import { getMessages } from '@/lib/i18n';
+import { useLocalPreference } from '@/lib/use-local-preference';
 
 // English only for now (D-028); becomes per-request when a second language is added.
 const t = getMessages();
@@ -74,6 +80,8 @@ const ICONS: Record<NavIcon, LucideIcon> = {
   survey: MessageSquareText,
   cart: ShoppingCart,
   gauge: Gauge,
+  folder: FolderOpen,
+  route: Route,
 };
 
 type SidebarBodyProps = {
@@ -84,6 +92,10 @@ type SidebarBodyProps = {
   onNavigate?: () => void;
   /** The organisation's logo asset (D-147), shown next to its name; null when there is none or it could not be read. */
   brandLogo?: string | null;
+  /** Desktop icon rail: labels become screen-reader text and sections show without headers. */
+  rail?: boolean;
+  /** Shows the collapse/expand control (desktop only). */
+  onToggleRail?: () => void;
 };
 
 /** Sidebar contents, shared by the desktop sidebar and the mobile drawer. Sits on the dark `sidebar` surface. */
@@ -93,37 +105,114 @@ export function SidebarBody({
   items,
   onNavigate,
   brandLogo = null,
+  rail = false,
+  onToggleRail,
 }: SidebarBodyProps) {
   const pathname = usePathname();
   const current = activeNavId(items, pathname);
+  const groups = groupNav(workspace, items);
+  const closed = useClosedGroups(workspace);
   return (
-    <div className="flex h-full flex-col gap-4 px-3 py-4">
-      <Link href="/" className="self-start rounded-lg px-2 py-1">
-        <BrandLogo />
-        <span className="sr-only"> {t.brand.homeSuffix}</span>
+    <div className={cn('flex h-full flex-col gap-4 py-4', rail ? 'px-2' : 'px-3')}>
+      <Link
+        href="/"
+        className={cn('rounded-lg py-1', rail ? 'self-center px-0' : 'self-start px-2')}
+      >
+        {rail ? (
+          // The mark alone in the rail; the wordmark returns when the menu is expanded.
+          // eslint-disable-next-line @next/next/no-img-element -- a static SVG mark, decorative
+          <img src="/brand/vache-mark.svg" alt="" width={40} height={40} />
+        ) : (
+          <BrandLogo />
+        )}
+        <span className="sr-only">
+          {rail ? t.brand.wordmark : ''} {t.brand.homeSuffix}
+        </span>
       </Link>
-      <WorkspaceSwitcher session={session} workspace={workspace} brandLogo={brandLogo} />
+      {rail ? null : (
+        <WorkspaceSwitcher session={session} workspace={workspace} brandLogo={brandLogo} />
+      )}
       <nav aria-label={t.nav.label} className="-mx-1 flex-1 overflow-y-auto px-1">
-        <ul className="flex flex-col gap-0.5">
-          {items.map((item) => {
-            const Icon = ICONS[item.icon];
-            const active = item.id === current;
+        <ul className="flex flex-col gap-1">
+          {groups.map((group, index) => {
+            const hasCurrent = group.items.some((item) => item.id === current);
+            const open = rail || !group.label || !closed.has(group.id);
+            const listId = `nav-group-${group.id}`;
             return (
-              <li key={item.id}>
-                <Link
-                  href={item.href}
-                  aria-current={active ? 'page' : undefined}
-                  onClick={onNavigate}
+              <li
+                key={group.id}
+                className={cn(index > 0 && rail && 'border-t border-sidebar-muted/20 pt-1')}
+              >
+                {group.label && !rail ? (
+                  <button
+                    type="button"
+                    aria-expanded={open}
+                    aria-controls={listId}
+                    onClick={() => closed.toggle(group.id)}
+                    className={cn(
+                      'group/heading mt-2 flex min-h-8 w-full items-center gap-2 rounded-md px-3 text-xs font-semibold tracking-wider uppercase transition-colors hover:text-sidebar-foreground',
+                      hasCurrent && !open ? 'text-sidebar-foreground' : 'text-sidebar-muted',
+                    )}
+                  >
+                    <span className="flex-1 text-left">{group.label}</span>
+                    {hasCurrent && !open ? (
+                      <span className="flex items-center">
+                        <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
+                        <span className="sr-only">, {t.navGroups.containsCurrent}</span>
+                      </span>
+                    ) : null}
+                    <ChevronDown
+                      aria-hidden="true"
+                      className={cn(
+                        'size-4 transition-transform duration-200 motion-reduce:transition-none',
+                        !open && '-rotate-90',
+                      )}
+                    />
+                  </button>
+                ) : null}
+                <div
                   className={cn(
-                    'flex min-h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors',
-                    active
-                      ? 'bg-sidebar-active text-sidebar-foreground'
-                      : 'text-sidebar-muted hover:bg-sidebar-active/40 hover:text-sidebar-foreground',
+                    'grid transition-[grid-template-rows] duration-200 ease-out motion-reduce:transition-none',
+                    open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]',
                   )}
                 >
-                  <Icon aria-hidden="true" className="size-4 shrink-0" />
-                  {item.label}
-                </Link>
+                  <ul
+                    id={listId}
+                    inert={!open}
+                    className="flex min-h-0 flex-col gap-0.5 overflow-hidden"
+                  >
+                    {group.items.map((item) => {
+                      const Icon = ICONS[item.icon];
+                      const active = item.id === current;
+                      return (
+                        <li key={item.id}>
+                          <Link
+                            href={item.href}
+                            aria-current={active ? 'page' : undefined}
+                            onClick={onNavigate}
+                            title={rail ? item.label : undefined}
+                            className={cn(
+                              'relative flex min-h-10 items-center gap-3 rounded-lg text-sm font-medium transition-colors',
+                              rail ? 'justify-center px-0' : 'px-3',
+                              active
+                                ? 'bg-sidebar-active text-sidebar-foreground'
+                                : 'text-sidebar-muted hover:bg-sidebar-active/40 hover:text-sidebar-foreground',
+                            )}
+                          >
+                            {active && !rail ? (
+                              <span
+                                aria-hidden="true"
+                                className="absolute top-2 bottom-2 left-0 w-1 rounded-r-full bg-sidebar-foreground/80"
+                              />
+                            ) : null}
+                            <Icon aria-hidden="true" className="size-4 shrink-0" />
+                            <span className={cn(rail && 'sr-only')}>{item.label}</span>
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
               </li>
             );
           })}
@@ -132,16 +221,63 @@ export function SidebarBody({
       <Link
         href="/help"
         onClick={onNavigate}
-        className="flex items-center gap-3 rounded-xl border border-sidebar-muted/30 px-3 py-3 text-sm hover:bg-sidebar-active/40"
+        title={rail ? t.shell.helpCardTitle : undefined}
+        className={cn(
+          'flex items-center gap-3 rounded-xl border border-sidebar-muted/30 hover:bg-sidebar-active/40',
+          rail ? 'justify-center px-0 py-3' : 'px-3 py-3 text-sm',
+        )}
       >
         <LifeBuoy aria-hidden="true" className="size-5 shrink-0 text-sidebar-muted" />
-        <span className="flex flex-col">
+        <span className={cn('flex flex-col', rail && 'sr-only')}>
           <span className="font-medium text-sidebar-foreground">{t.shell.helpCardTitle}</span>
           <span className="text-xs text-sidebar-muted">{t.shell.helpCardBody}</span>
         </span>
       </Link>
+      {onToggleRail ? (
+        <button
+          type="button"
+          onClick={onToggleRail}
+          aria-label={rail ? t.navGroups.expandSidebar : undefined}
+          title={rail ? t.navGroups.expandSidebar : undefined}
+          className={cn(
+            'flex min-h-9 items-center gap-2 rounded-lg text-sm text-sidebar-muted hover:bg-sidebar-active/40 hover:text-sidebar-foreground',
+            rail ? 'justify-center' : 'px-3',
+          )}
+        >
+          {rail ? (
+            <PanelLeftOpen aria-hidden="true" className="size-4" />
+          ) : (
+            <>
+              <PanelLeftClose aria-hidden="true" className="size-4" />
+              {t.navGroups.collapseSidebar}
+            </>
+          )}
+        </button>
+      ) : null}
     </div>
   );
+}
+
+/** Which sections the viewer has collapsed, per workspace, remembered in this browser only (a convenience). */
+function useClosedGroups(workspace: Workspace) {
+  const [stored, setStored] = useLocalPreference(`vl.nav.closed.${workspace}`, '[]');
+  const closed = React.useMemo(() => {
+    try {
+      const saved = JSON.parse(stored) as unknown;
+      return new Set(Array.isArray(saved) ? saved.filter((v) => typeof v === 'string') : []);
+    } catch {
+      return new Set<string>();
+    }
+  }, [stored]);
+  return {
+    has: (id: string) => closed.has(id),
+    toggle: (id: string) => {
+      const next = new Set(closed);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      setStored(JSON.stringify([...next]));
+    },
+  };
 }
 
 /**

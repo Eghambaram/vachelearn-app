@@ -5,6 +5,8 @@ import {
   displayRatio,
   suggestBrandColor,
   type BrandingView,
+  type PublicBrandingView,
+  TenantSlug,
   type UpdateBrandingBody,
 } from '@vachelearn/contracts';
 import type { z } from 'zod';
@@ -94,6 +96,19 @@ export class BrandingService {
     private readonly audit: AuditService,
   ) {}
 
+  /**
+   * D-152: the colour for a tenant's public pages, by slug and without a session. Only an active tenant with its
+   * public catalog on answers; anything else (malformed, unknown, suspended, archived, not public) is the same 404.
+   */
+  async publicView(slug: string): Promise<PublicBrandingView> {
+    if (!TenantSlug.safeParse(slug).success) throw ApiException.notFound();
+    const tenant = await this.prisma.tenant.findFirst({
+      where: { slug, status: 'active', settings: { publicCatalogEnabled: true } },
+      select: { branding: { select: { primaryColor: true } } },
+    });
+    if (!tenant) throw ApiException.notFound();
+    return { primaryColor: tenant.branding?.primaryColor ?? null };
+  }
   async get(ctx: RequestContext): Promise<BrandingView> {
     const row = await this.prisma.tenantBranding.findUnique({
       where: { tenantId: tenantOf(ctx) },

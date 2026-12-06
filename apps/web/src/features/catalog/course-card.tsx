@@ -12,7 +12,7 @@ import {
   Wrench,
   type LucideIcon,
 } from 'lucide-react';
-import { formatDuration } from '@/lib/format';
+import { formatDuration, formatMoney } from '@/lib/format';
 import { getMessages } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { CatalogCourse } from './types';
@@ -108,10 +108,24 @@ export function CourseCard({
           </Link>
         </h3>
         <p className="line-clamp-2 text-sm text-muted-foreground">{course.summary}</p>
-        <div className="mt-auto pt-2">
+        <div className="mt-auto flex flex-wrap items-end justify-between gap-2 pt-2">
           <CourseMeta course={course} />
+          {course.price !== undefined ? <PriceTag price={course.price} /> : null}
         </div>
       </div>
     </li>
+  );
+}
+
+/** Sample price on a demo card (D-150): "Free", or the amount from integer minor units. */
+export function PriceTag({ price }: { price: CatalogCourse['price'] }) {
+  return price ? (
+    <span className="rounded-full bg-muted px-2.5 py-0.5 text-sm font-semibold tabular-nums">
+      {formatMoney(price.amountMinor, price.currency)}
+    </span>
+  ) : (
+    <span className="rounded-full bg-success-subtle px-2.5 py-0.5 text-sm font-semibold text-success">
+      {c.free}
+    </span>
   );
 }

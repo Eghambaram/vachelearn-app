@@ -3,8 +3,8 @@ import Link from 'next/link';
 import { CircleHelp } from 'lucide-react';
 import { DemoBar, DemoContentBar } from '@/components/shell/demo-bar';
 import { MobileNav } from '@/components/shell/mobile-nav';
-import { SidebarBody } from '@/components/shell/sidebar';
-import { MAIN_ID, SkipLink } from '@/components/shell/skip-link';
+import { ShellFrame } from '@/components/shell/shell-frame';
+import { MAIN_ID } from '@/components/shell/skip-link';
 import { SupportBanner } from '@/components/shell/support-banner';
 import { UserMenu } from '@/components/shell/user-menu';
 import type { SessionView, Workspace } from '@/lib/api/session-types';
@@ -33,14 +33,7 @@ export function AppShell({
 }) {
   const items = navFor(workspace, session.permissions, { demoContent: session.demoContent });
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
-      <SkipLink />
-      <aside
-        aria-label={t.shell.sidebarLabel}
-        className="surface-dark sticky top-0 hidden h-dvh bg-sidebar text-sidebar-foreground lg:block"
-      >
-        <SidebarBody session={session} workspace={workspace} items={items} brandLogo={brandLogo} />
-      </aside>
+    <ShellFrame session={session} workspace={workspace} items={items} brandLogo={brandLogo}>
       <div className="flex min-w-0 flex-col">
         {session.demo ? (
           <DemoBar role={session.role} />
@@ -77,6 +70,6 @@ export function AppShell({
           {children}
         </main>
       </div>
-    </div>
+    </ShellFrame>
   );
 }

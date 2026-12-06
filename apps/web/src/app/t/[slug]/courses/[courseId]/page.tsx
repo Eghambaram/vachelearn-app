@@ -5,6 +5,7 @@ import { ArrowLeft, LogIn } from 'lucide-react';
 import { DemoBadge } from '@/components/demo-badge';
 import { Button } from '@/components/ui/button';
 import { CourseOverview } from '@/features/catalog/course-overview';
+import { ShareCourse } from '@/features/catalog/share-course';
 import { getPublicCourse } from '@/lib/api/catalog';
 import { getMessages } from '@/lib/i18n';
 
@@ -39,6 +40,13 @@ export default async function PublicCoursePage({ params }: Props) {
       <CourseOverview
         course={course}
         badge={<DemoBadge />}
+        share={
+          <ShareCourse
+            path={`/t/${site.slug}/courses/${encodeURIComponent(course.id)}`}
+            title={course.title}
+            audience="public"
+          />
+        }
         action={
           <Button
             asChild

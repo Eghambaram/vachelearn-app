@@ -144,6 +144,18 @@ export const BrandingView = z.object({
 });
 export type BrandingView = z.infer<typeof BrandingView>;
 
+/**
+ * `GET /public/sites/{slug}/branding` (public, D-152): only the colour, for the tenant's public pages. Answers only for
+ * an active tenant whose public catalog is switched on (D-031); everything else is a 404.
+ */
+export const PublicBrandingView = z.strictObject({
+  primaryColor: z
+    .string()
+    .regex(/^#[0-9a-f]{6}$/)
+    .nullable(),
+});
+export type PublicBrandingView = z.infer<typeof PublicBrandingView>;
+
 /** `PATCH /tenant/branding` (`branding.update`): send only what changes, with the version read. */
 export const UpdateBrandingBody = z.strictObject({
   version: z.number().int().positive(),

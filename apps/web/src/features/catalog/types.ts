@@ -19,4 +19,6 @@ export type CatalogCourse = CourseListItem & {
   summary: string;
   outcomes: string[];
   modules: PlayerModule[];
+  /** Sample price (D-150 demo pass; commerce is D-031 flagged): null means free. Integer minor units + ISO 4217. */
+  price?: { amountMinor: number; currency: string } | null;
 };

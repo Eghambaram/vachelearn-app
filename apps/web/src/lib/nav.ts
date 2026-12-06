@@ -37,7 +37,9 @@ export type NavIcon =
   | 'catalog'
   | 'survey'
   | 'cart'
-  | 'gauge';
+  | 'gauge'
+  | 'folder'
+  | 'route';
 
 export type NavItem = {
   id: string;
@@ -169,6 +171,16 @@ export const NAV: Record<Workspace, readonly NavItem[]> = {
       icon: 'book',
       permission: 'course.read',
       slice: '1.5',
+    },
+    {
+      id: 'curricula',
+      label: t.nav.curricula,
+      href: '/admin/curricula',
+      icon: 'route',
+      permission: 'assignment.create',
+      // Not planned yet (D-155 Needs decision); placeholder slice next to assignments.
+      slice: '4.9',
+      demoOnly: true,
     },
     {
       id: 'assignments',
@@ -331,6 +343,16 @@ export const NAV: Record<Workspace, readonly NavItem[]> = {
       slice: '4.2',
     },
     {
+      id: 'curricula',
+      label: t.nav.myCurricula,
+      href: '/learn/curricula',
+      icon: 'route',
+      permission: 'enrollment.read',
+      // Not planned yet (D-155 Needs decision).
+      slice: '4.9',
+      demoOnly: true,
+    },
+    {
       id: 'catalog',
       label: t.nav.catalog,
       href: '/learn/catalog',
@@ -345,6 +367,16 @@ export const NAV: Record<Workspace, readonly NavItem[]> = {
       icon: 'certificate',
       permission: 'certificate.read',
       slice: '1.5',
+    },
+    {
+      id: 'documents',
+      label: t.nav.myDocuments,
+      href: '/learn/documents',
+      icon: 'folder',
+      permission: 'enrollment.read',
+      // Not planned yet (D-153 Needs decision); placeholder slice in Phase 6 with the other learner extras.
+      slice: '6.7',
+      demoOnly: true,
     },
     {
       id: 'sessions',
@@ -375,6 +407,73 @@ export const NAV: Record<Workspace, readonly NavItem[]> = {
     },
   ],
 };
+
+/**
+ * Sidebar sections (D-150 demo pass: expandable groups). Each lists consecutive item ids, so the links keep their
+ * definition order; a null label is shown without a header (e.g. the Dashboard on its own).
+ */
+const GROUPS: Record<
+  Workspace,
+  readonly { id: string; label: string | null; ids: readonly string[] }[]
+> = {
+  platform: [
+    { id: 'overview', label: null, ids: ['dashboard'] },
+    {
+      id: 'organisations',
+      label: t.navGroups.organisations,
+      ids: ['tenants', 'support', 'platform-users', 'audit'],
+    },
+    { id: 'system', label: t.navGroups.system, ids: ['settings', 'usage'] },
+  ],
+  admin: [
+    { id: 'overview', label: null, ids: ['dashboard'] },
+    {
+      id: 'people',
+      label: t.navGroups.people,
+      ids: ['branches', 'users', 'groups', 'roles', 'invitations'],
+    },
+    {
+      id: 'learning',
+      label: t.navGroups.learning,
+      ids: ['courses', 'curricula', 'assignments', 'progress', 'assessments', 'certificates'],
+    },
+    {
+      id: 'operations',
+      label: t.navGroups.operations,
+      ids: ['compliance', 'classroom', 'surveys', 'commerce'],
+    },
+    { id: 'insights', label: t.navGroups.insights, ids: ['reports', 'analytics', 'exports'] },
+    { id: 'administration', label: t.navGroups.administration, ids: ['audit', 'settings'] },
+  ],
+  instructor: [
+    { id: 'overview', label: null, ids: ['dashboard'] },
+    { id: 'teaching', label: t.navGroups.teaching, ids: ['sessions', 'courses', 'results'] },
+  ],
+  learn: [
+    { id: 'overview', label: null, ids: ['dashboard'] },
+    {
+      id: 'learning',
+      label: t.navGroups.myLearning,
+      ids: ['my-learning', 'curricula', 'catalog', 'certificates', 'documents'],
+    },
+    { id: 'activities', label: t.navGroups.activities, ids: ['sessions', 'surveys', 'orders'] },
+  ],
+};
+
+export type NavGroup = { id: string; label: string | null; items: NavItem[] };
+
+/** The visible items in their sidebar sections; empty sections are dropped, unlisted items go last. */
+export function groupNav(workspace: Workspace, items: readonly NavItem[]): NavGroup[] {
+  const listed = new Set(GROUPS[workspace].flatMap((g) => g.ids));
+  const groups = GROUPS[workspace].map((g) => ({
+    id: g.id,
+    label: g.label,
+    items: items.filter((item) => g.ids.includes(item.id)),
+  }));
+  const rest = items.filter((item) => !listed.has(item.id));
+  if (rest.length) groups.push({ id: 'more', label: null, items: rest });
+  return groups.filter((g) => g.items.length > 0);
+}
 
 /** The items a session may see in a workspace, in definition order. */
 export function navFor(

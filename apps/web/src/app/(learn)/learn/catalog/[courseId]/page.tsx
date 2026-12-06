@@ -13,6 +13,7 @@ import { EnrolButton } from '@/features/catalog/enrol-button';
 import { CatalogCourseDetailView } from '@/features/catalog/catalog-course-detail';
 import { catalogAddress, catalogFiltersFrom } from '@/features/catalog/catalog-query';
 import { CourseOverview } from '@/features/catalog/course-overview';
+import { ShareCourse } from '@/features/catalog/share-course';
 import { getCatalogCourse } from '@/lib/api/catalog';
 import { readCatalogCourse } from '@/lib/api/catalog-courses-server';
 import { getSession } from '@/lib/api/session';
@@ -133,7 +134,18 @@ async function DemoCourse({ courseId }: { courseId: string }) {
         <ArrowLeft aria-hidden="true" className="size-4" />
         {c.backToCatalog}
       </Link>
-      <CourseOverview course={course} action={action} badge={<DemoBadge />} />
+      <CourseOverview
+        course={course}
+        action={action}
+        badge={<DemoBadge />}
+        share={
+          <ShareCourse
+            path={`/learn/catalog/${encodeURIComponent(course.id)}`}
+            title={course.title}
+            audience="members"
+          />
+        }
+      />
     </>
   );
 }

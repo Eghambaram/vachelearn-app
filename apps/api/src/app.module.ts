@@ -63,6 +63,7 @@ import { PeopleService } from './people/people.service';
 import { TenantSettingsService } from './people/tenant-settings.service';
 import { BrandingController } from './tenancy/branding.controller';
 import { BrandingService } from './tenancy/branding.service';
+import { PublicSitesController } from './tenancy/public-sites.controller';
 import { PrismaService } from './prisma/prisma.service';
 import { BranchesController } from './tenancy/branches.controller';
 import { BranchesService } from './tenancy/branches.service';
@@ -99,6 +100,7 @@ export class AppModule {
         TagsController,
         CatalogCoursesController,
         BrandingController,
+        PublicSitesController,
         CoursesController,
         CourseContentController,
         PeopleController,

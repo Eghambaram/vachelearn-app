@@ -5,7 +5,9 @@ import { ErrorState } from '@/components/error-state';
 import { KpiCard } from '@/components/kpi-card';
 import { PageHeader } from '@/components/page-header';
 import { PermissionDenied } from '@/components/permission-denied';
+import { AnnouncementCarousel } from '@/features/learn/announcement-carousel';
 import { LearnerDashboard } from '@/features/learn/learner-dashboard';
+import { DEMO_ANNOUNCEMENTS } from '@/mocks/announcements';
 import { parseDemoState } from '@/lib/api/client';
 import { getLearnerDashboard } from '@/lib/api/learner';
 import { getSession } from '@/lib/api/session';
@@ -64,6 +66,7 @@ export default async function LearnerDashboardPage({ searchParams }: Props) {
   return (
     <>
       {header}
+      {session.demoContent ? <AnnouncementCarousel items={DEMO_ANNOUNCEMENTS} /> : null}
       <LearnerDashboard data={result.data} demo={session.demoContent} />
     </>
   );

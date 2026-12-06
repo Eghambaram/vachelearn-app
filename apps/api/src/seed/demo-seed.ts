@@ -135,9 +135,15 @@ export async function seedDemo(
         displayName: spec.displayName,
         defaultTimezone: spec.timezone,
         industry: spec.industry,
-        settings: { create: {} },
+        // Demo tenants have public pages (D-111), so their public catalog flag is on (D-031, D-152).
+        settings: { create: { publicCatalogEnabled: true } },
       },
       select: { id: true },
+    });
+    await prisma.tenantSetting.upsert({
+      where: { tenantId: tenant.id },
+      update: { publicCatalogEnabled: true },
+      create: { tenantId: tenant.id, publicCatalogEnabled: true },
     });
     const branchIds: string[] = [];
     for (const b of spec.branches) {
