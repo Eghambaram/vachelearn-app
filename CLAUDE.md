@@ -82,7 +82,7 @@ tests pass.
 
 | Purpose | Command |
 |---|---|
-| Install | `pnpm install` (Node 24 LTS per `.nvmrc`, pnpm 12.8.1 per `packageManager`) |
+| Install | `pnpm install` (Node 24 LTS per `.nvmrc`, pnpm 12.10.1 per `packageManager`) |
 | Local services (Postgres 18 :55432, Mailpit :51025/:58025, RustFS :59000) | `pnpm services:up` · `pnpm services:down` (`infra/docker-compose.yml`; RustFS object storage since 3.4, D-078) |
 | Dev servers | `pnpm dev` (web :3000, api :4000; needs a root `.env` copied from `.env.example`) |
 | Lint / format check / format | `pnpm lint` · `pnpm format:check` · `pnpm format` (run Prettier from the root only: from `apps/web` it reformats the vendored CSS) |

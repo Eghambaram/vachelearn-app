@@ -9,7 +9,7 @@ Commands below were run on 2026-10-20 (Phase 1 Slice 1.1) on Ubuntu 26.04 under 
 
 | Step | Command | Notes |
 |---|---|---|
-| Runtime | Node 24 LTS (`.nvmrc`), pnpm 12.8.1 (`packageManager`) | Fresh installs fail with `ERR_PNPM_UNSUPPORTED_ENGINE` on older Node (`engineStrict`) |
+| Runtime | Node 24 LTS (`.nvmrc`), pnpm 12.10.1 (`packageManager`) | Fresh installs fail with `ERR_PNPM_UNSUPPORTED_ENGINE` on older Node (`engineStrict`) |
 | Install | `pnpm install` | Dependency install scripts are denied unless listed under `allowBuilds` in `pnpm-workspace.yaml` |
 | Web dev server | `pnpm dev` | http://localhost:3000 |
 | All gates | `pnpm verify` | format:check → lint → typecheck → test → build; stops at the first failure |

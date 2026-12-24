@@ -2,7 +2,7 @@
   "name": "vachelearn",
   "private": true,
   "description": "VacheLearn \u2014 multi-tenant industrial learning and workforce-readiness platform",
-  "packageManager": "pnpm@12.8.1",
+  "packageManager": "pnpm@12.10.1",
   "engines": {
     "node": ">=24.15.0",
     "pnpm": ">=12.8.1"

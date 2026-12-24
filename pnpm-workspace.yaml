@@ -32,3 +32,6 @@ overrides:
   # GHSA-q7qp-rjg7-q26m (high, DoS via a pending async fileFilter), fixed in multer 2.5.0. Pulled in by
   # @nestjs/platform-express 12.2.0, which pins 2.4.0. Same major; no API change. (Security review, Slice 2.1.)
   multer: '>=2.5.0 <3'
+  # GHSA-mc5p-3gj7-h877 (high, es-toolkit compat `template` compiles attacker-controlled options), fixed in 1.53.1.
+  # Pulled in by @nestjs/swagger 12.0.4 (pins 1.52.0) and recharts 3.10.1. Same major; we never call `template`.
+  es-toolkit: '~1.53.2'
