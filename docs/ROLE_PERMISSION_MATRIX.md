@@ -127,6 +127,8 @@ notifications. These are not listed per role.
 - Slice 2.4c: `SS` cells apply inside a platform support session only (`platform.support_access.start`, D-037,
   D-098): read-only, whole tenant, 60 minutes, every request audited with the session id
   (`/api/v1/platform/support-sessions/**`). A test checks the support set equals the `SS` cells and holds reads only.
+- D-157 Create user: `POST /api/v1/people` also needs `invitation.create` and applies the same granting rules (a new
+  address gets an account and set-password link, an existing account an invitation).
 - Slice 3.1: `invitation.read`, `invitation.create` (create and resend), `invitation.revoke` on
   `/api/v1/invitations/**` apply granting rule 2 to what an invitation would grant: a Tenant Admin invites with any
   tenant role; a Branch Admin (`B`) lists its own branches' invitations and invites, resends or cancels only Learner

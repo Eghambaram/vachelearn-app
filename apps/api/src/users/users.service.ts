@@ -65,7 +65,8 @@ export class UsersService {
   async createInTransaction(
     tx: Tx,
     input: z.input<typeof NewUser>,
-    actor: { userId: string | null; requestId: string | null; reason: string },
+    /** `tenantId`: the organisation the account was created for, so its audit log shows who created it (D-157). */
+    actor: { userId: string | null; requestId: string | null; reason: string; tenantId?: string },
   ) {
     const { email, displayName } = NewUser.parse(input);
     const user = await tx.user.create({
@@ -74,6 +75,7 @@ export class UsersService {
     });
     await this.audit.record(tx, {
       actorUserId: actor.userId,
+      tenantId: actor.tenantId ?? null,
       action: 'user.created',
       entityType: 'user',
       entityId: user.id,

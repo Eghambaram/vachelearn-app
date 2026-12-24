@@ -5,6 +5,8 @@ import type {
   AcceptExistingInvitationBody,
   AcceptInvitationBody,
   CreateInvitationBody,
+  CreatePersonBody,
+  CreatePersonResult,
   InvitationListPage,
   InvitationListQuery,
   InvitationPreview,
@@ -39,7 +41,7 @@ import { JobsService } from '../jobs/jobs.service';
 import { DEFAULT_INVITATION_EXPIRY_DAYS } from '../people/tenant-settings.service';
 import { isUniqueViolation } from '../prisma/errors';
 import { PrismaService } from '../prisma/prisma.service';
-import { NewUser } from '../users/users.service';
+import { NewUser, UsersService } from '../users/users.service';
 
 /*
  * Invitations (Slice 3.1; spec §5; D-050, D-115, D-116). Inviting follows the granting rules of role assignment (matrix
@@ -100,6 +102,18 @@ export const invalidInvitation = () =>
   );
 
 const forbidden = (message: string) => new ApiException(403, 'FORBIDDEN', message);
+
+/** The same address invited twice at once: one wins, the other is told so (never a 500). */
+function pendingConflict(err: unknown) {
+  if (isUniqueViolation(err, 'invitations_one_pending_per_email')) {
+    return new ApiException(
+      409,
+      'INVITATION_PENDING',
+      'This address already has a pending invitation. Resend it instead.',
+    );
+  }
+  return err;
+}
 
 function tenantOf(ctx: RequestContext) {
   if (!ctx.tenant) throw ApiException.notFound();
@@ -177,6 +191,7 @@ export class InvitationsService implements OnModuleInit {
     private readonly jobs: JobsService,
     private readonly emailJobs: EmailJobs,
     private readonly rateLimits: RateLimitService,
+    private readonly users: UsersService,
     @Inject(CURSORS) private readonly cursors: Cursors,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
@@ -289,6 +304,157 @@ export class InvitationsService implements OnModuleInit {
     input: z.output<typeof CreateInvitationBody>,
   ): Promise<InvitationView> {
     const tenantId = tenantOf(ctx);
+    await this.checkSend(ctx, tenantId, input);
+    const now = new Date();
+    try {
+      const row = await this.prisma.$transaction(async (tx) => {
+        const reach = await this.lockAndCheck(tx, ctx, tenantId, input);
+        return this.insertInvitation(tx, ctx, tenantId, reach, input, now);
+      });
+      return toView(row, now, reachFor(ctx, 'invitation.revoke'), reachFor(ctx, 'group.read'));
+    } catch (err) {
+      throw pendingConflict(err);
+    }
+  }
+
+  /**
+   * Create user (D-157): the same rules as inviting (role, branch, Branch Admin limits, rate limits, D-115). A new
+   * address gets an account now — no password, a single-use set-password link emailed (D-083) — with its membership,
+   * branch and role, the admin as actor. An address that already has an account, or one that may never join (D-037,
+   * D-118), gets an ordinary invitation instead (D-105: nobody joins another organisation without agreeing). The answer
+   * is identical in both cases, so it never tells the admin whether the address has an account elsewhere.
+   */
+  async createPerson(
+    ctx: RequestContext,
+    input: z.output<typeof CreatePersonBody>,
+  ): Promise<CreatePersonResult> {
+    const tenantId = tenantOf(ctx);
+    const invite = {
+      email: input.email,
+      role: input.role,
+      branchId: input.branchId,
+      groupId: null,
+    };
+    await this.checkSend(ctx, tenantId, invite);
+    const now = new Date();
+    // Two tries: if the address gets an account at the same moment elsewhere (another organisation, an accepted
+    // invitation, the operator CLI), the second try finds it and sends an invitation; if it was a create here, the
+    // second try finds the membership and answers ALREADY_MEMBER (D-115). Never a misleading answer (audit D-157).
+    for (let attempt = 1; ; attempt++) {
+      try {
+        await this.createPersonOnce(ctx, tenantId, input, invite, now);
+        return { status: 'email_sent', email: input.email };
+      } catch (err) {
+        if (attempt === 1 && isUniqueViolation(err, 'users_email_key')) continue;
+        throw pendingConflict(err);
+      }
+    }
+  }
+
+  private async createPersonOnce(
+    ctx: RequestContext,
+    tenantId: string,
+    input: z.output<typeof CreatePersonBody>,
+    invite: z.output<typeof CreateInvitationBody>,
+    now: Date,
+  ) {
+    await this.prisma.$transaction(async (tx) => {
+      const reach = await this.lockAndCheck(tx, ctx, tenantId, invite);
+      const existing = await tx.user.findUnique({
+        where: { email: input.email },
+        select: { id: true },
+      });
+      if (existing || (await cannotJoin(tx, input.email))) {
+        await this.insertInvitation(tx, ctx, tenantId, reach, invite, now);
+        return;
+      }
+      const expired = await this.assertNoPending(tx, tenantId, reach, input.email, now);
+      if (expired) {
+        await this.close(
+          tx,
+          ctx,
+          tenantId,
+          expired.id,
+          expired.branchId,
+          'Replaced by a created account',
+        );
+      }
+      const user = await this.users.createInTransaction(
+        tx,
+        { email: input.email, displayName: input.displayName },
+        {
+          userId: ctx.userId,
+          requestId: ctx.requestId,
+          reason: 'Created by an admin',
+          tenantId,
+        },
+      );
+      const granted = {
+        actorUserId: ctx.userId,
+        tenantId,
+        requestId: ctx.requestId,
+        reason: 'Created by an admin',
+      };
+      const membership = await tx.membership.create({
+        data: { tenantId, userId: user.id, createdById: ctx.userId },
+        select: { id: true },
+      });
+      await this.audit.record(tx, {
+        ...granted,
+        action: 'membership.created',
+        entityType: 'membership',
+        entityId: membership.id,
+        after: { userId: user.id, source: 'created_by_admin' },
+      });
+      if (input.branchId) {
+        await tx.membershipBranch.create({
+          data: {
+            tenantId,
+            membershipId: membership.id,
+            branchId: input.branchId,
+            createdById: ctx.userId,
+          },
+        });
+        await tx.membership.update({
+          where: { id: membership.id },
+          data: { primaryBranchId: input.branchId },
+        });
+        await this.audit.record(tx, {
+          ...granted,
+          branchId: input.branchId,
+          action: 'membership.branch_added',
+          entityType: 'membership',
+          entityId: membership.id,
+          after: { branchId: input.branchId, primaryBranchId: input.branchId },
+        });
+      }
+      const role = await tx.roleAssignment.create({
+        data: {
+          tenantId,
+          membershipId: membership.id,
+          role: input.role as DbTenantRole,
+          branchId: input.branchId,
+          createdById: ctx.userId,
+        },
+        select: { id: true },
+      });
+      await this.audit.record(tx, {
+        ...granted,
+        branchId: input.branchId,
+        action: 'role.assigned',
+        entityType: 'role_assignment',
+        entityId: role.id,
+        after: { role: input.role, branchId: input.branchId, membershipId: membership.id },
+      });
+    });
+  }
+
+  /** Role/branch shape and the sender's rate limits, before any transaction. */
+  private async checkSend(
+    ctx: RequestContext,
+    tenantId: string,
+    input: { role: TenantRole; branchId: string | null },
+  ) {
     if (BRANCH_ONLY_ROLES.includes(input.role) && !input.branchId) {
       throw ApiException.validation([
         { field: 'branchId', code: 'required', message: 'A Branch Admin needs a branch' },
@@ -305,105 +471,117 @@ export class InvitationsService implements OnModuleInit {
     }
     await this.rateLimits.hit(INVITATION_LIMITS.send, `user:${ctx.userId}`);
     await this.rateLimits.hit(INVITATION_LIMITS.sendTenant, `tenant:${tenantId}`);
-    const now = new Date();
-    try {
-      const row = await this.prisma.$transaction(async (tx) => {
-        await lockTenant(tx, tenantId);
-        const reach = await liveReach(tx, ctx, tenantId, 'invitation.create');
-        if (reach.kind === 'branches') {
-          if (!BRANCH_ADMIN_ASSIGNABLE.includes(input.role)) {
-            throw forbidden('A Branch Admin can invite only Learners or Instructors');
-          }
-          if (!input.branchId) {
-            throw ApiException.validation([
-              { field: 'branchId', code: 'required', message: 'Choose one of your branches' },
-            ]);
-          }
-          if (!reach.branchIds.has(input.branchId)) throw ApiException.notFound();
-        }
-        if (input.branchId) {
-          const branch = await tx.branch.findFirst({
-            where: { id: input.branchId, tenantId, status: 'active' },
-            select: { id: true },
-          });
-          if (!branch) throw ApiException.notFound();
-        }
-        if (input.groupId) await this.assertGroupFits(tx, ctx, tenantId, input);
-        await this.assertCanJoin(tx, tenantId, input.email, 'invite');
+  }
 
-        const pending = await tx.invitation.findFirst({
-          where: { tenantId, email: input.email, status: 'pending' },
-          select: {
-            id: true,
-            expiresAt: true,
-            branchId: true,
-            role: true,
-            branch: { select: { id: true } },
-          },
-        });
-        // Only a caller who could cancel an expired invitation may replace it (isolation audit 3.1): a Branch Admin
-        // never closes another branch's or a tenant-wide invitation this way.
-        if (pending && (pending.expiresAt > now || !manages(reach, pending))) {
-          throw new ApiException(
-            409,
-            'INVITATION_PENDING',
-            'This address already has a pending invitation. Resend it instead.',
-          );
-        }
-        if (pending) {
-          // An expired one is closed first: the new invitation replaces it (one pending per address, D-050).
-          await this.close(
-            tx,
-            ctx,
-            tenantId,
-            pending.id,
-            pending.branchId,
-            'Replaced by a new invitation',
-          );
-        }
-        const days = await this.expiryDays(tx, tenantId);
-        const created = await tx.invitation.create({
-          data: {
-            tenantId,
-            email: input.email,
-            role: input.role as DbTenantRole,
-            branchId: input.branchId,
-            groupId: input.groupId ?? null,
-            expiresAt: new Date(now.getTime() + days * DAY_MS),
-            createdById: ctx.userId,
-          },
-          select: VIEW_SELECT,
-        });
-        await this.audit.record(tx, {
-          actorUserId: ctx.userId,
-          tenantId,
-          branchId: input.branchId,
-          action: 'invitation.created',
-          entityType: 'invitation',
-          entityId: created.id,
-          requestId: ctx.requestId,
-          after: {
-            role: input.role,
-            branchId: input.branchId,
-            groupId: input.groupId ?? null,
-            expiresAt: created.expiresAt.toISOString(),
-          },
-        });
-        await this.enqueueEmail(tx, created.id, 1);
-        return created;
-      });
-      return toView(row, now, reachFor(ctx, 'invitation.revoke'), reachFor(ctx, 'group.read'));
-    } catch (err) {
-      // The same address invited twice at once: one wins, the other is told so (never a 500).
-      if (isUniqueViolation(err, 'invitations_one_pending_per_email')) {
-        throw new ApiException(
-          409,
-          'INVITATION_PENDING',
-          'This address already has a pending invitation. Resend it instead.',
-        );
+  /** Under the tenant lock: the caller's live reach, Branch Admin limits, an active branch, the group, D-115. */
+  private async lockAndCheck(
+    tx: Tx,
+    ctx: RequestContext,
+    tenantId: string,
+    input: z.output<typeof CreateInvitationBody>,
+  ): Promise<Reach> {
+    await lockTenant(tx, tenantId);
+    const reach = await liveReach(tx, ctx, tenantId, 'invitation.create');
+    if (reach.kind === 'branches') {
+      if (!BRANCH_ADMIN_ASSIGNABLE.includes(input.role)) {
+        throw forbidden('A Branch Admin can invite only Learners or Instructors');
       }
-      throw err;
+      if (!input.branchId) {
+        throw ApiException.validation([
+          { field: 'branchId', code: 'required', message: 'Choose one of your branches' },
+        ]);
+      }
+      if (!reach.branchIds.has(input.branchId)) throw ApiException.notFound();
     }
+    if (input.branchId) {
+      // Branch deactivation does not take the tenant lock: hold the branch row so it cannot change under this insert.
+      await tx.$queryRaw`SELECT 1 FROM branches WHERE tenant_id = ${tenantId}::uuid AND id = ${input.branchId}::uuid FOR SHARE`;
+      const branch = await tx.branch.findFirst({
+        where: { id: input.branchId, tenantId, status: 'active' },
+        select: { id: true },
+      });
+      if (!branch) throw ApiException.notFound();
+    }
+    if (input.groupId) await this.assertGroupFits(tx, ctx, tenantId, input);
+    await this.assertCanJoin(tx, tenantId, input.email, 'invite');
+    return reach;
+  }
+
+  /**
+   * One pending invitation per address (D-050): a live one is a conflict; returns an expired one the caller may close
+   * (isolation audit 3.1: a Branch Admin never closes another branch's or a tenant-wide invitation), else null.
+   */
+  private async assertNoPending(tx: Tx, tenantId: string, reach: Reach, email: string, now: Date) {
+    const pending = await tx.invitation.findFirst({
+      where: { tenantId, email, status: 'pending' },
+      select: {
+        id: true,
+        expiresAt: true,
+        branchId: true,
+        role: true,
+        branch: { select: { id: true } },
+      },
+    });
+    if (pending && (pending.expiresAt > now || !manages(reach, pending))) {
+      throw new ApiException(
+        409,
+        'INVITATION_PENDING',
+        'This address already has a pending invitation. Resend it instead.',
+      );
+    }
+    return pending;
+  }
+
+  private async insertInvitation(
+    tx: Tx,
+    ctx: RequestContext,
+    tenantId: string,
+    reach: Reach,
+    input: z.output<typeof CreateInvitationBody>,
+    now: Date,
+  ) {
+    const expired = await this.assertNoPending(tx, tenantId, reach, input.email, now);
+    if (expired) {
+      // An expired one is closed first: the new invitation replaces it (one pending per address, D-050).
+      await this.close(
+        tx,
+        ctx,
+        tenantId,
+        expired.id,
+        expired.branchId,
+        'Replaced by a new invitation',
+      );
+    }
+    const days = await this.expiryDays(tx, tenantId);
+    const created = await tx.invitation.create({
+      data: {
+        tenantId,
+        email: input.email,
+        role: input.role as DbTenantRole,
+        branchId: input.branchId,
+        groupId: input.groupId ?? null,
+        expiresAt: new Date(now.getTime() + days * DAY_MS),
+        createdById: ctx.userId,
+      },
+      select: VIEW_SELECT,
+    });
+    await this.audit.record(tx, {
+      actorUserId: ctx.userId,
+      tenantId,
+      branchId: input.branchId,
+      action: 'invitation.created',
+      entityType: 'invitation',
+      entityId: created.id,
+      requestId: ctx.requestId,
+      after: {
+        role: input.role,
+        branchId: input.branchId,
+        groupId: input.groupId ?? null,
+        expiresAt: created.expiresAt.toISOString(),
+      },
+    });
+    await this.enqueueEmail(tx, created.id, 1);
+    return created;
   }
 
   async resend(ctx: RequestContext, id: string): Promise<InvitationView> {

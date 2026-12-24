@@ -2,6 +2,8 @@ import { Body, Controller, Get, HttpCode, Param, Patch, Post, Query } from '@nes
 import { ApiTags } from '@nestjs/swagger';
 import {
   CreateJobRoleBody,
+  CreatePersonBody,
+  CreatePersonResult,
   JobRoleListPage,
   JobRoleListQuery,
   JobRoleView,
@@ -22,6 +24,7 @@ import { Ctx, type RequestContext } from '../access/request-context';
 import { ApiZodBody, ApiZodResponse } from '../common/openapi/zod-openapi';
 import { UuidParamPipe } from '../common/validation/uuid-param.pipe';
 import { ZodValidationPipe } from '../common/validation/zod-validation.pipe';
+import { InvitationsService } from '../invitations/invitations.service';
 import { JobRolesService } from './job-roles.service';
 import { PeopleService } from './people.service';
 import { TenantSettingsService } from './tenant-settings.service';
@@ -30,7 +33,22 @@ import { TenantSettingsService } from './tenant-settings.service';
 @ApiTags('people')
 @Controller('people')
 export class PeopleController {
-  constructor(private readonly people: PeopleService) {}
+  constructor(
+    private readonly people: PeopleService,
+    private readonly invitations: InvitationsService,
+  ) {}
+
+  /** Create user (D-157): the inviting rules; a set-password link for a new address, an invitation otherwise. */
+  @Post()
+  @RequireTenantPermission('invitation.create')
+  @ApiZodBody(CreatePersonBody)
+  @ApiZodResponse(201, CreatePersonResult)
+  create(
+    @Ctx() ctx: RequestContext,
+    @Body(new ZodValidationPipe(CreatePersonBody)) body: z.output<typeof CreatePersonBody>,
+  ) {
+    return this.invitations.createPerson(ctx, body);
+  }
 
   @Get()
   @RequireTenantPermission('user.read')

@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { PageHeader } from '@/components/page-header';
 import { PermissionDenied } from '@/components/permission-denied';
+import { Button } from '@/components/ui/button';
 import { PeopleList } from '@/features/people/people-list';
 import { RemovedNotice } from '@/features/people/removed-notice';
 import { RealDataOnly } from '@/features/people/real-data-only';
@@ -35,7 +37,17 @@ export default async function UsersPage({ searchParams }: Props) {
   if (!initial.ok && initial.status === 403) return <PermissionDenied headingLevel="h1" />;
   return (
     <>
-      <PageHeader title={t.people.title} description={t.people.description} />
+      <PageHeader
+        title={t.people.title}
+        description={t.people.description}
+        actions={
+          session.permissions.includes('invitation.create') ? (
+            <Button asChild>
+              <Link href="/admin/users/new">{t.createPerson.title}</Link>
+            </Button>
+          ) : null
+        }
+      />
       {(await searchParams).removed === '1' ? <RemovedNotice /> : null}
       <PeopleList
         emptyDescription={

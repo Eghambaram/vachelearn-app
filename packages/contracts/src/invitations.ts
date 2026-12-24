@@ -68,6 +68,35 @@ export const CreateInvitationBody = z.strictObject({
 });
 export type CreateInvitationBody = z.input<typeof CreateInvitationBody>;
 
+/**
+ * `POST /people` (D-157): create a person directly. A new address gets an account now (no password; a single-use
+ * set-password link is emailed); an address that already has an account gets an invitation instead (D-105: accounts
+ * are shared across organisations and nobody joins without agreeing). The answer is the same either way, so it never
+ * reveals whether the address has an account elsewhere.
+ */
+export const CreatePersonBody = z.strictObject({
+  displayName: z
+    .string()
+    .transform((n) => n.normalize('NFC').trim())
+    .pipe(
+      z
+        .string()
+        .min(1)
+        .max(120)
+        .refine(
+          (n) => !/[\p{Cc}\p{Cf}]/u.test(n.replaceAll('\u200d', '')),
+          'contains control or invisible characters',
+        ),
+    ),
+  email: InvitationEmail,
+  role: TenantRoleKey,
+  branchId: z.uuid().nullable(),
+});
+export type CreatePersonBody = z.input<typeof CreatePersonBody>;
+
+export const CreatePersonResult = z.object({ status: z.literal('email_sent'), email: z.string() });
+export type CreatePersonResult = z.infer<typeof CreatePersonResult>;
+
 /** `POST /invitations/:id/revoke`: a reason is always required. */
 export const RevokeInvitationBody = LifecycleBody;
 

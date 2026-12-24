@@ -29,9 +29,10 @@ approved 2026-11-13): `docs/progress-log/2026-11.md`.
   API (25f3708, CI green) · 3.7b catalog UI (dc125a8, CI green). Detail: progress log.
 
 ## In progress / uncommitted
-- D-156 People module demo (client PSD 2026-12-24): Directory `/admin/people` (+ wizard, details) and People
-  setup `/admin/people-setup/*`, `features/people-module/`, `mocks/people-module.ts`. Local only: web lint 0 errors,
-  typecheck, web 1005 (course-forms load timeout, passes alone 8/8); e2e not run (shell.spec menu updated).
+- D-156 People module demo committed (57b4bcf); its CI failed only at the dependency audit (pnpm 12.10.1 and
+  es-toolkit 1.53.2 fix it). D-157 Create user (`POST /api/v1/people`, `/admin/users/new`) committed after it.
+  Next owner asks, in order: Turnstile login captcha set by the platform admin → Content library on uploads →
+  Phase 4 learner flow.
 
 ## Next step
 Client walkthrough (RUNBOOK "client demo"; demo workspace "View as" covers every role). Then: owner feedback on the
@@ -39,7 +40,8 @@ screens → Phase 3 exit gate (needs the 3.8b UX review) → Phase 4 slices repl
 tests (owner: tests after screens).
 
 ## Blocked on owner
-- Decide D-153, D-154, D-155 and D-156 (People PSD conflicts: Branch meaning, names, Draft, roles, custom fields).
+- Decide D-153, D-154, D-155 and D-156 (People PSD conflicts: Branch meaning, names, Draft, roles, custom fields);
+  D-157 open points (account lookup after Create user; no consent step for new addresses).
 - Confirm D-064 (logo lockup, "Vache" wordmark vs "VacheLearn" product name).
 - Confirm D-011 (enrolled learners stay on their version; the 3.6b publish confirmation says so).
 - Review D-070 (resume = first unfinished lesson vs last opened); decide D-076 (verifying suspended tenants'

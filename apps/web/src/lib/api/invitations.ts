@@ -3,7 +3,9 @@ import {
   InvitationListPage,
   InvitationPreview,
   InvitationView,
+  CreatePersonResult,
   type CreateInvitationBody,
+  type CreatePersonBody,
   type InvitationListQuery,
 } from '@vachelearn/contracts';
 import { call, queryString } from './browser';
@@ -25,6 +27,10 @@ export const listInvitations = (query: InvitationListQuery) =>
 
 export const createInvitation = (body: CreateInvitationBody, csrfToken: string) =>
   call('/invitations', { method: 'POST', body, csrfToken }, invitation);
+
+/** Create user (D-157): an account with a set-password link, or an invitation for an existing account. */
+export const createPerson = (body: CreatePersonBody, csrfToken: string) =>
+  call('/people', { method: 'POST', body, csrfToken }, (d) => CreatePersonResult.parse(d));
 
 export const resendInvitation = (id: string, csrfToken: string) =>
   call(`/invitations/${encodeURIComponent(id)}/resend`, { method: 'POST', csrfToken }, invitation);

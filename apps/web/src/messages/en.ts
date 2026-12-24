@@ -2280,6 +2280,21 @@ export const en = {
       invalid: 'Check the highlighted fields.',
     },
   },
+  createPerson: {
+    title: 'Add a person',
+    description:
+      'We email them a link to set their own password; nobody else sees it. Until then they show as not yet signed in. If the address already has a VacheLearn account, they get an invitation to join instead.',
+    name: 'Full name',
+    nameHelp: 'As colleagues know them. They can change it later.',
+    submit: 'Add the person',
+    submitting: 'Adding…',
+    another: 'You can add another person, or go back to Users.',
+    backToUsers: 'Back to Users',
+    done: (name: string) => `An email was sent to finish setting up ${name}.`,
+    fieldErrors: {
+      name: 'Enter their name, using letters, without hidden characters.',
+    },
+  },
   acceptInvite: {
     title: 'Accept your invitation',
     checking: 'Checking your invitation…',
