@@ -26,6 +26,8 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Route,
+  IdCard,
+  SlidersHorizontal,
   ShoppingCart,
   Gauge,
   Mail,
@@ -82,6 +84,8 @@ const ICONS: Record<NavIcon, LucideIcon> = {
   gauge: Gauge,
   folder: FolderOpen,
   route: Route,
+  idcard: IdCard,
+  sliders: SlidersHorizontal,
 };
 
 type SidebarBodyProps = {

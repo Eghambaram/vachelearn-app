@@ -29,6 +29,8 @@ const EXPECTED_NAV: Record<string, { home: string; links: string[] }> = {
       'Dashboard',
       'Branches',
       'People',
+      'Directory',
+      'People setup',
       'Groups',
       'Roles',
       'Invitations',

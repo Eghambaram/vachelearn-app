@@ -39,7 +39,9 @@ export type NavIcon =
   | 'cart'
   | 'gauge'
   | 'folder'
-  | 'route';
+  | 'route'
+  | 'idcard'
+  | 'sliders';
 
 export type NavItem = {
   id: string;
@@ -139,6 +141,26 @@ export const NAV: Record<Workspace, readonly NavItem[]> = {
       icon: 'users',
       permission: 'user.read',
       slice: '2.5',
+    },
+    {
+      id: 'directory',
+      label: t.nav.peopleDirectory,
+      href: '/admin/people',
+      icon: 'idcard',
+      // Admins who manage people (TA, BA); the real screens would check user.update per action.
+      permission: 'role.assign',
+      // Client People module PSD (D-156 Needs decision): demo screens next to the live People list.
+      slice: '3.9',
+      demoOnly: true,
+    },
+    {
+      id: 'people-setup',
+      label: t.nav.peopleSetup,
+      href: '/admin/people-setup',
+      icon: 'sliders',
+      permission: 'reference_data.manage',
+      slice: '3.9',
+      demoOnly: true,
     },
     {
       id: 'groups',
@@ -430,7 +452,7 @@ const GROUPS: Record<
     {
       id: 'people',
       label: t.navGroups.people,
-      ids: ['branches', 'users', 'groups', 'roles', 'invitations'],
+      ids: ['branches', 'users', 'directory', 'people-setup', 'groups', 'roles', 'invitations'],
     },
     {
       id: 'learning',

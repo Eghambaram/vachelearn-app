@@ -132,6 +132,8 @@ export const en = {
     commerce: 'Commerce',
     myOrders: 'My orders',
     myDocuments: 'My documents',
+    peopleDirectory: 'Directory',
+    peopleSetup: 'People setup',
     curricula: 'Curriculum',
     myCurricula: 'My Curriculum',
     usage: 'Usage',

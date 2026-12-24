@@ -2,10 +2,12 @@
 
 ## Current phase / slice
 **Phase 3 · People and content — 3.8b + D-150 demo screens (19034fb, f3ad2db) and profile page + organisation
-colour theme D-151 (f28887a) pushed, CI green.** Client walkthrough this weekend (2026-12-05/06); demo servers run
+colour theme D-151 (f28887a), public site colour D-152 + catalog/curriculum/documents demo screens
+(754a9c4) pushed, CI green.** Client walkthrough this weekend (2026-12-05/06); demo servers run
 locally (web :3000 with demo content, API :4000, both 127.0.0.1). Phase 2 approved 2026-11-13.
 
 ## Last verified
+- CI run 47667627519 (754a9c4, 2026-12-06): success — web 988, api 743, e2e 293 passed.
 - CI run 47370843516 (f28887a): success, e2e 293 passed. Local for f28887a: contracts 79, api 732, lint 0 errors,
   typecheck, demo build OK; web suite under load had 4 timeouts in untouched files (course-forms passes alone 8/8).
 2026-12-04, Node v24.21.0, pnpm 12.8.1, Postgres 18 + Mailpit + RustFS 1.0.4, Next 16.4.6, on f3ad2db:
@@ -27,7 +29,9 @@ approved 2026-11-13): `docs/progress-log/2026-11.md`.
   API (25f3708, CI green) · 3.7b catalog UI (dc125a8, CI green). Detail: progress log.
 
 ## In progress / uncommitted
-- Nothing. (3.8b + D-150 detail: `docs/progress-log/2026-12.md`, UI spec "UI-first demo screens".)
+- D-156 People module demo (client PSD 2026-12-24): Directory `/admin/people` (+ wizard, details) and People
+  setup `/admin/people-setup/*`, `features/people-module/`, `mocks/people-module.ts`. Local only: web lint 0 errors,
+  typecheck, web 1005 (course-forms load timeout, passes alone 8/8); e2e not run (shell.spec menu updated).
 
 ## Next step
 Client walkthrough (RUNBOOK "client demo"; demo workspace "View as" covers every role). Then: owner feedback on the
@@ -35,6 +39,7 @@ screens → Phase 3 exit gate (needs the 3.8b UX review) → Phase 4 slices repl
 tests (owner: tests after screens).
 
 ## Blocked on owner
+- Decide D-153, D-154, D-155 and D-156 (People PSD conflicts: Branch meaning, names, Draft, roles, custom fields).
 - Confirm D-064 (logo lockup, "Vache" wordmark vs "VacheLearn" product name).
 - Confirm D-011 (enrolled learners stay on their version; the 3.6b publish confirmation says so).
 - Review D-070 (resume = first unfinished lesson vs last opened); decide D-076 (verifying suspended tenants'
