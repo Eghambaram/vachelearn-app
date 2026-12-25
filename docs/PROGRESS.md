@@ -7,6 +7,10 @@ colour theme D-151 (f28887a), public site colour D-152 + catalog/curriculum/docu
 locally (web :3000 with demo content, API :4000, both 127.0.0.1). Phase 2 approved 2026-11-13.
 
 ## Last verified
+- 2026-12-25, before 8d75db0/29225b8 (load 10–25, so suites run one at a time): format:check, lint (0 errors, 2 old
+  warnings), typecheck, contracts 79, api 781 (full run 759 passed; 22 failures in catalog, course-publishing and
+  groups were hook timeouts — those files alone 89/89), web 1032 (`vitest --maxWorkers=2`; parallel runs timed out),
+  build exit 0. E2E: content-library 2/2 (desktop + 360), shell 67 passed. Dev DB migrated (`content_library`).
 - CI run 47667627519 (754a9c4, 2026-12-06): success — web 988, api 743, e2e 293 passed.
 - CI run 47370843516 (f28887a): success, e2e 293 passed. Local for f28887a: contracts 79, api 732, lint 0 errors,
   typecheck, demo build OK; web suite under load had 4 timeouts in untouched files (course-forms passes alone 8/8).
@@ -29,10 +33,9 @@ approved 2026-11-13): `docs/progress-log/2026-11.md`.
   API (25f3708, CI green) · 3.7b catalog UI (dc125a8, CI green). Detail: progress log.
 
 ## In progress / uncommitted
-- D-156 People module demo committed (57b4bcf); its CI failed only at the dependency audit (pnpm 12.10.1 and
-  es-toolkit 1.53.2 fix it). D-157 Create user (`POST /api/v1/people`, `/admin/users/new`) committed after it.
-  Next owner asks, in order: Turnstile login captcha set by the platform admin → Content library on uploads →
-  Phase 4 learner flow.
+- D-156 People demo (57b4bcf), D-157 Create user (b0f137f, CI 51603082585 green). D-158 Content library 3.9a+b
+  (8d75db0) and 3.9c Demo Logistics on the real course screens (29225b8): committed locally, **not pushed**.
+  Next owner asks, in order: Turnstile login captcha set by the platform admin → Phase 4 learner flow.
 
 ## Next step
 Client walkthrough (RUNBOOK "client demo"; demo workspace "View as" covers every role). Then: owner feedback on the
@@ -50,6 +53,11 @@ tests (owner: tests after screens).
   D-082 production email provider (launch) · D-114 demo video source and licence.
 
 ## Known issues
+- D-158 audit Lows, logged: `assets_immutable` does not freeze `purpose`; the new trigger function lacks
+  `SET search_path`, and nothing blocks DELETE on `content_items` or adds FKs on `created_by_id`/`archived_by_id`;
+  the backfill writes no audit rows and does not strip control characters as `libraryTitle` does; `GET /assets/:id`
+  returns `contentItemId` to branch-scoped `asset.read` holders (an id only). Tests to add: Support/PSA access, and
+  tenant B PATCH/restore asserting nothing changed.
 - 3.4 reviews, logged for later: the nonce CSP must allow the storage origin in `img-src`/`media-src`; a launch check
   that the production bucket is private (Phase 7); the upload cap is per API process; a real video
   provider must bind refs to the tenant (D-006).
