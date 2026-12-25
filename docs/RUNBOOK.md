@@ -2,6 +2,76 @@
 
 This is a placeholder operational runbook for the greenfield project. Complete it during implementation.
 
+## Setting up a new machine
+
+Two paths: **Linux / macOS / WSL2** (the commands below were run on Ubuntu under WSL2, 2026-10-20 to 2026-12-25) and
+**Windows without WSL** (written from the same scripts, 2026-12-25; **not yet run on native Windows** — every
+package script is a plain `node`/`pnpm` call, but record the first real run here and fix any step that differs).
+The new machine starts with an empty database: data from another machine does not come across.
+
+### Prerequisites (both)
+
+| Tool | Version | Notes |
+|---|---|---|
+| Node.js | **24 LTS**, ≥ 24.15.0 (`.nvmrc`, `engines`) | Older Node fails with `ERR_PNPM_UNSUPPORTED_ENGINE` |
+| pnpm | **12.10.1** (`packageManager`) | `corepack enable` installs the pinned version (Administrator PowerShell on Windows) |
+| Docker | Docker Engine + Compose v2 (Linux), Docker Desktop (macOS, Windows) | Postgres 18, Mailpit, RustFS 1.0.4 (`infra/docker-compose.yml`) |
+| Git | any recent | GitHub access only to push |
+| Hardware | 8 GB RAM minimum, 16 GB recommended; ~10 GB disk | The test suites time out on a loaded machine (Known issues in PROGRESS) |
+| Free ports | 55432, 51025, 58025, 59000, 3000, 4000; 3100/4100 for e2e | Change the `VL_*_PORT` values (and the matching URLs) in the root env file if one is taken |
+
+### Linux, macOS or WSL2
+
+On WSL2 keep the repo in the Linux file system (`~/code/...`), not under `/mnt/c` (much slower).
+
+```bash
+git clone https://github.com/Eghambaram/vachelearn-app.git && cd vachelearn-app
+nvm install && nvm use && corepack enable          # Node 24, pnpm 12.10.1
+pnpm install
+cp .env.example .env                               # then set SESSION_SECRET: openssl rand -base64 48
+pnpm services:up                                   # postgres, mailpit, rustfs healthy
+pnpm --filter api db:deploy
+SEED_PASSWORD='<12+ characters>' pnpm --filter api db:seed
+pnpm dev                                           # web :3000, API :4000
+```
+
+Check `curl http://localhost:4000/ready` → database and storage `up`; mail at http://localhost:58025. Tests:
+`pnpm --filter web exec playwright install --with-deps chromium` once, then `pnpm verify` and `pnpm test:e2e` (never
+the API tests and e2e at the same time). Client demo build: "Client demo" below.
+
+### Windows without WSL (PowerShell) — not yet run
+
+1. Before cloning: `git config --global core.autocrlf false`. The repo uses LF line endings and has no
+   `.gitattributes`, so Git's default CRLF conversion makes `pnpm format:check` (and `pnpm verify`) fail on every file.
+   Already cloned: `git config core.autocrlf false`, `git rm --cached -r .`, `git reset --hard`. Use a short path
+   (`C:\dev\vachelearn-app`); if `node_modules` hits the path limit, `git config --global core.longpaths true`.
+2. Install Node 24 LTS (nodejs.org or `winget install OpenJS.NodeJS.LTS`), Docker Desktop (virtualisation on in the
+   BIOS; it runs its own engine, you do not work inside WSL), then `corepack enable` as Administrator.
+3. Set up and run:
+
+   ```powershell
+   cd C:\dev
+   git clone https://github.com/Eghambaram/vachelearn-app.git; cd vachelearn-app
+   pnpm install
+   Copy-Item .env.example .env; notepad .env     # set SESSION_SECRET (32+ random characters)
+   pnpm services:up
+   pnpm --filter api db:deploy
+   $env:SEED_PASSWORD = '<12+ characters>'; pnpm --filter api db:seed; Remove-Item Env:SEED_PASSWORD
+   pnpm dev
+   ```
+
+   A random secret in PowerShell: `[Convert]::ToBase64String((1..48 | ForEach-Object { Get-Random -Max 256 }))`.
+4. One-off variables use `$env:NAME = 'value'` instead of the `NAME=value command` form used elsewhere in this
+   runbook, e.g. `$env:VL_ALLOW_DB_RESET='1'; pnpm --filter api db:reset`. Client demo: in one window
+   `pnpm --filter api build`, then from `apps\api` `node --enable-source-maps --env-file=..\..\.env dist\src\main.js`;
+   in another, from `apps\web`, `$env:ENABLE_DEMO_CONTENT='true'; $env:API_INTERNAL_URL='http://localhost:4000';
+   pnpm build; pnpm exec next start --port 3000 -H 127.0.0.1`.
+5. Likely snags: the firewall prompt for Node (allow private networks only; servers listen on 127.0.0.1); `EPERM` /
+   file in use during install or build (exclude the repo from antivirus real-time scanning, close editors); stop a
+   server on a port with `Get-NetTCPConnection -LocalPort 3000 | Select OwningProcess`, then `Stop-Process -Id <id>`.
+
+Demo videos (`apps/web/public/demo-media/*.mp4`) are git-ignored: copy them by hand if needed (licence: D-114).
+
 ## Local development
 
 Commands below were run on 2026-10-20 (Phase 1 Slice 1.1) on Ubuntu 26.04 under WSL2 with Node v24.21.0 and pnpm
