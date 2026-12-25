@@ -58,6 +58,9 @@ export const DEMO_ROLE_PERMISSIONS: Record<RoleKey, readonly string[]> = {
     'tenant_settings.read',
     // People setup demo (D-156): the Tenant Admin's real grant in role-grants.ts.
     'reference_data.manage',
+    // Content library (D-158): the Tenant Admin's real grants in role-grants.ts.
+    'content.read',
+    'content.manage',
     // Flagged features (D-031), for the UI-first demo screens (D-150); grants as in role-grants.ts.
     'class_session.manage',
     'attendance.record',

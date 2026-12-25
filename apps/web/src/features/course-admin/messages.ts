@@ -90,6 +90,7 @@ export function contentErrorMessage(result: Failure): string {
   if (field?.field === 'assetId') {
     if (field.code === 'wrong_kind') return e.fileWrongKind;
     if (field.code === 'failed') return e.fileProcessingFailed;
+    if (field.code === 'archived') return t.contentLibrary.errors.archivedFile;
     return e.fileUnavailable;
   }
   switch (result.error.code) {
@@ -233,4 +234,28 @@ export function courseArrivalNotice(
     default:
       return null;
   }
+}
+
+/** Our sentences for refused Content library changes (Slice 3.9b, D-158). Never the server's text. */
+export function libraryErrorMessage(result: Failure): string {
+  const e = t.contentLibrary.errors;
+  const field = result.error.fieldErrors?.[0]?.field;
+  if (field === 'title') return e.title;
+  if (field === 'description') return e.description;
+  if (field === 'durationMinutes') return e.duration;
+  if (field === 'language') return e.language;
+  switch (result.error.code) {
+    case 'CONFLICT':
+      return e.conflict;
+    case 'INVALID_STATE':
+      return e.state;
+    case 'SUPPORT_READ_ONLY':
+      return e.supportReadOnly;
+    case 'FORBIDDEN':
+      return e.forbidden;
+    case 'NOT_FOUND':
+      return e.gone;
+  }
+  if (result.status === 422) return e.invalid;
+  return result.status === 404 ? e.gone : authErrorMessage(result);
 }

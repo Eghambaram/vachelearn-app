@@ -29,6 +29,8 @@ import { EMAIL_PROVIDER, EmailJobs } from './email/email-jobs';
 import { createEmailProvider } from './email/email.provider';
 import { CategoriesController, TagsController } from './catalog/catalog.controller';
 import { CatalogItemsService } from './catalog/catalog-items.service';
+import { ContentLibraryController } from './content/content-library.controller';
+import { ContentLibraryService } from './content/content-library.service';
 import { CatalogCoursesController } from './catalog/catalog-courses.controller';
 import { CatalogCoursesService } from './catalog/catalog-courses.service';
 import { CourseContentController } from './courses/course-content.controller';
@@ -97,6 +99,7 @@ export class AppModule {
         BranchesController,
         GroupsController,
         CategoriesController,
+        ContentLibraryController,
         TagsController,
         CatalogCoursesController,
         BrandingController,
@@ -132,6 +135,7 @@ export class AppModule {
         BranchesService,
         GroupsService,
         CatalogItemsService,
+        ContentLibraryService,
         CatalogCoursesService,
         BrandingService,
         CoursesService,

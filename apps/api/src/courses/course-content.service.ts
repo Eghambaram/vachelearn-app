@@ -112,7 +112,7 @@ function assertFieldsFit(
 }
 
 /**
- * D-136, D-149: the file is a `lesson_file` of this tenant, of the lesson's kind, and not failed. Another tenant's id,
+ * D-136, D-149, D-158: the file is a `lesson_file` of this tenant, of the lesson's kind, not failed and not archived. Another tenant's id,
  * or an asset uploaded for something else (a cover, a logo), reads as unknown.
  */
 async function assertAsset(tx: Tx, tenantId: string, type: LessonType, assetId: string) {
@@ -128,6 +128,18 @@ async function assertAsset(tx: Tx, tenantId: string, type: LessonType, assetId: 
   if (asset.purpose !== 'lesson_file') throw field('assetId', 'not_found', 'Upload the file again');
   if (asset.status === 'failed')
     throw field('assetId', 'failed', 'This file could not be processed');
+  // D-158: an archived library item stays on the lessons that have it, but is never newly attached. FOR SHARE holds
+  // the item until this save commits: an archive running at the same moment waits for it, and an archive that
+  // committed first is seen here (READ COMMITTED re-reads the row after the wait). Every lesson file has an item
+  // (created with the upload, backfilled by the migration); one without reads as unknown.
+  const [item] = await tx.$queryRaw<{ status: string }[]>`
+    SELECT status::text AS status FROM content_items
+    WHERE tenant_id = ${tenantId}::uuid AND asset_id = ${assetId}::uuid
+    FOR SHARE`;
+  if (!item) throw field('assetId', 'not_found', 'Upload the file again');
+  if (item.status === 'archived') {
+    throw field('assetId', 'archived', 'This file is archived in the Content library');
+  }
 }
 
 /** The ids must be exactly the current list, in a new order. */

@@ -26,6 +26,7 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { currentSession } from '@/lib/api/auth';
 import { uploadAsset } from '@/lib/api/course-admin';
+import { LibraryPicker } from '@/features/content-library/library-picker';
 import { readLesson, updateLesson } from '@/lib/api/course-content';
 import { getMessages } from '@/lib/i18n';
 import { contentErrorMessage, lessonFileMessage } from './messages';
@@ -357,6 +358,15 @@ export function LessonPanel({
                       aria-disabled={uploading || undefined}
                       onClick={(e) => uploading && e.preventDefault()}
                       onChange={chooseFile}
+                    />
+                    <LibraryPicker
+                      kind={kind}
+                      onChoose={(item) => {
+                        setErrors((e) => ({ ...e, file: undefined }));
+                        set('assetId', item.file.assetId);
+                        set('fileName', item.file.fileName);
+                        setFileNote(t.contentLibrary.pickerChosen(item.title));
+                      }}
                     />
                     <p role="status" className="text-sm text-muted-foreground">
                       {uploading

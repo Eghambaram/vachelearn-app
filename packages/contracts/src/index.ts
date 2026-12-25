@@ -24,3 +24,4 @@ export * from './course-content';
 export * from './course-publishing';
 export * from './catalog';
 export * from './branding';
+export * from './content-library';

@@ -73,6 +73,7 @@ model Tenant {
   courses           Course[]
   courseVersions    CourseVersion[]
   assets            Asset[]
+  contentItems      ContentItem[]
   courseModules     CourseModule[]
   lessons           Lesson[]
   courseVersionTags CourseVersionTag[]
@@ -955,10 +956,41 @@ model Asset {
   coverOfVersions CourseVersion[]
   lessons         Lesson[]
   logoOf          TenantBranding[]
+  contentItem     ContentItem?
 
   @@unique([tenantId, id])
   @@index([tenantId, kind, createdAt])
   @@map("assets")
+}
+
+/// A Content library entry (3.9a, D-158): one video or document file of the tenant with a title, reusable in any
+/// lesson. Every lesson file has one (lesson uploads are added automatically). Archived, never deleted: lessons that
+/// already use the file keep it; an archived item cannot be newly attached.
+model ContentItem {
+  id              String            @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId        String            @map("tenant_id") @db.Uuid
+  assetId         String            @map("asset_id") @db.Uuid
+  title           String            @db.VarChar(200)
+  description     String?           @db.VarChar(2000)
+  /// BCP 47 tag (e.g. `en`, `hi-IN`), optional.
+  language        String?           @db.VarChar(35)
+  durationMinutes Int?              @map("duration_minutes")
+  status          CatalogItemStatus @default(active)
+  archivedAt      DateTime?         @map("archived_at") @db.Timestamptz(3)
+  archivedReason  String?           @map("archived_reason") @db.VarChar(500)
+  archivedById    String?           @map("archived_by_id") @db.Uuid
+  version         Int               @default(1)
+  createdAt       DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdById     String?           @map("created_by_id") @db.Uuid
+  updatedAt       DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  asset  Asset  @relation(fields: [tenantId, assetId], references: [tenantId, id], onDelete: Restrict)
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, assetId])
+  @@index([tenantId, status, createdAt])
+  @@map("content_items")
 }
 
 /// A module of a course version's outline (3.5, D-137). Frozen with a published version (trigger).

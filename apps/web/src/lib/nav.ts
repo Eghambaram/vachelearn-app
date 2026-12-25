@@ -195,6 +195,14 @@ export const NAV: Record<Workspace, readonly NavItem[]> = {
       slice: '1.5',
     },
     {
+      id: 'library',
+      label: t.nav.contentLibrary,
+      href: '/admin/library',
+      icon: 'folder',
+      permission: 'content.read',
+      slice: '3.9',
+    },
+    {
       id: 'curricula',
       label: t.nav.curricula,
       href: '/admin/curricula',
@@ -457,7 +465,15 @@ const GROUPS: Record<
     {
       id: 'learning',
       label: t.navGroups.learning,
-      ids: ['courses', 'curricula', 'assignments', 'progress', 'assessments', 'certificates'],
+      ids: [
+        'courses',
+        'library',
+        'curricula',
+        'assignments',
+        'progress',
+        'assessments',
+        'certificates',
+      ],
     },
     {
       id: 'operations',

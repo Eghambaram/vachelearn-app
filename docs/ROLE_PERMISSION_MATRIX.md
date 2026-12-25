@@ -53,6 +53,8 @@ notifications. These are not listed per role.
 | `course.publish` · `course.archive` | Publish version / archive and restore course (D-140–D-142) | — | T | — | — | — | — | — | 3.6 |
 | `course.review` | Approve review step — **unused: no review step in the MVP (D-022 Confirmed 2026-11-27)**; kept in the registry for a later review state | — | T | — | — | — | — | — | — |
 | `asset.upload` | Upload assets | — | T | — | — | — | — | — | 3.4 |
+| `content.read` | List and open Content library items (D-158) | — | T | — | — | — | — | — | 3.9 |
+| `content.manage` | Edit, archive and restore Content library items (files are uploaded with `asset.upload`; D-158) | — | T | — | — | — | — | — | 3.9 |
 | `asset.read` | Get a signed URL for an asset (D-133, D-138: a course cover or a lesson's file follows `course.read`; an unattached asset TA only) | — | T | — | — | — | entitled lessons (O) | — | 3.4 |
 | `catalog.browse` | Tenant catalog | — | T | B | S | A | O (entitled) | — | 3.7 |
 | `enrollment.self_enroll` | Self-enroll where course allows (D-046) | — | — | — | — | — | O | — | 4.1 |

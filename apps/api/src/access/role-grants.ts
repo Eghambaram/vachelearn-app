@@ -98,6 +98,8 @@ export const GRANTS = {
   'course.archive': { PSA: '—', TA: 'T', BA: '—', LM: '—', INS: '—', LRN: '—', CV: '—' },
   'course.review': { PSA: '—', TA: 'T', BA: '—', LM: '—', INS: '—', LRN: '—', CV: '—' },
   'asset.upload': { PSA: '—', TA: 'T', BA: '—', LM: '—', INS: '—', LRN: '—', CV: '—' },
+  'content.read': { PSA: '—', TA: 'T', BA: '—', LM: '—', INS: '—', LRN: '—', CV: '—' },
+  'content.manage': { PSA: '—', TA: 'T', BA: '—', LM: '—', INS: '—', LRN: '—', CV: '—' },
   'asset.read': {
     PSA: '—',
     TA: 'T',

@@ -181,6 +181,7 @@ describe('CourseBasics', () => {
             failureReason: null,
             createdAt: '2026-11-16T08:00:00.000Z',
             readyAt: '2026-11-16T08:00:00.000Z',
+            contentItemId: null,
           },
         },
       ],

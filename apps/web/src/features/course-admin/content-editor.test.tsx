@@ -361,6 +361,7 @@ describe('LessonPanel (through the editor)', () => {
       failureReason: null,
       createdAt: '2026-11-24T08:00:00.000Z',
       readyAt: '2026-11-24T08:00:01.000Z',
+      contentItemId: '0190f0a0-0000-7000-8000-000000000777',
     };
     const calls = api([
       ['GET', `${base}/lessons/${DOC.id}`, { status: 200, body: detail(DOC) }],

@@ -46,6 +46,8 @@ export const AssetView = z.object({
   failureReason: z.string().nullable(),
   createdAt: IsoInstant,
   readyAt: IsoInstant.nullable(),
+  /** The Content library entry of a lesson file (D-158); null for covers and logos. */
+  contentItemId: z.uuid().nullable(),
 });
 export type AssetView = z.infer<typeof AssetView>;
 

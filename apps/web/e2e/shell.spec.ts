@@ -35,6 +35,7 @@ const EXPECTED_NAV: Record<string, { home: string; links: string[] }> = {
       'Roles',
       'Invitations',
       'Courses',
+      'Content library',
       'Curriculum',
       'Assignments',
       'Team progress',

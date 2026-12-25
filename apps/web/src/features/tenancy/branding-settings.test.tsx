@@ -262,6 +262,7 @@ describe('BrandingSettings — logo', () => {
             failureReason: null,
             createdAt: '2026-12-04T08:00:00.000Z',
             readyAt: '2026-12-04T08:00:00.000Z',
+            contentItemId: null,
           },
         },
       ],

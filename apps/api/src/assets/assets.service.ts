@@ -43,6 +43,14 @@ export function downloadName(fileName: string, contentType: string) {
   const stem = fileName.replace(/\.[^.]{1,10}$/, '');
   return `${stem || 'file'}${ext}`;
 }
+/** A library title from an uploaded file name: the stem, trimmed, never empty (D-158). */
+export function libraryTitle(fileName: string) {
+  const stem = fileName
+    .replace(/\.[^.]{1,10}$/, '')
+    .replace(/[\p{Cc}\p{Cf}]/gu, '')
+    .trim();
+  return (stem || 'Untitled file').slice(0, 200);
+}
 export const VIDEO_JOB = 'asset.video_check';
 const VideoJobPayload = z.strictObject({ assetId: z.uuid(), tenantId: z.uuid() });
 
@@ -51,7 +59,7 @@ function tenantOf(ctx: RequestContext) {
   return ctx.tenant.tenantId;
 }
 
-export function toAssetView(a: Asset): AssetView {
+export function toAssetView(a: Asset, contentItemId: string | null = null): AssetView {
   return {
     id: a.id,
     kind: a.kind,
@@ -65,6 +73,7 @@ export function toAssetView(a: Asset): AssetView {
     failureReason: a.failureReason,
     createdAt: a.createdAt.toISOString(),
     readyAt: a.readyAt?.toISOString() ?? null,
+    contentItemId,
   };
 }
 
@@ -216,15 +225,39 @@ export class AssetsService implements OnModuleInit {
           requestId: ctx.requestId,
           after: { kind, purpose, contentType: row.contentType, sizeBytes: row.sizeBytes },
         });
+        // D-158: every lesson file joins the Content library, titled from its file name until someone renames it.
+        const item =
+          purpose === 'lesson_file'
+            ? await tx.contentItem.create({
+                data: {
+                  tenantId,
+                  assetId: row.id,
+                  title: libraryTitle(row.fileName),
+                  createdById: ctx.userId,
+                },
+                select: { id: true },
+              })
+            : null;
+        if (item) {
+          await this.audit.record(tx, {
+            actorUserId: ctx.userId,
+            tenantId,
+            action: 'content_item.created',
+            entityType: 'content_item',
+            entityId: item.id,
+            requestId: ctx.requestId,
+            after: { assetId: row.id, kind },
+          });
+        }
         if (isVideo) {
           await this.jobs.enqueue(
             { type: VIDEO_JOB, businessKey: `asset:${row.id}`, tenantId, payload: { assetId: row.id, tenantId } },
             tx,
           );
         }
-        return row;
+        return { row, itemId: item?.id ?? null };
       });
-      return toAssetView(asset);
+      return toAssetView(asset.row, asset.itemId);
     } catch (err) {
       if (stored) await this.storage.remove(key).catch(() => undefined);
       throw err;
@@ -234,7 +267,12 @@ export class AssetsService implements OnModuleInit {
   }
 
   async get(ctx: RequestContext, id: string): Promise<AssetView> {
-    return toAssetView(await this.readable(ctx, id));
+    const asset = await this.readable(ctx, id);
+    const item = await this.prisma.contentItem.findFirst({
+      where: { tenantId: asset.tenantId, assetId: asset.id },
+      select: { id: true },
+    });
+    return toAssetView(asset, item?.id ?? null);
   }
 
   /** A signed link (D-135) for a ready asset the caller may read (D-133). */
