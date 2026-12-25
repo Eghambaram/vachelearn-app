@@ -9,6 +9,7 @@ import {
   buildDemoSession,
   DEFAULT_DEMO_ROLE,
   DEMO_CONTENT_TENANT_SLUGS,
+  REAL_COURSES_DEMO_TENANT_SLUGS,
 } from '@/mocks/demo-session';
 import type { SessionView } from './session-types';
 
@@ -44,14 +45,21 @@ export const getSession = cache(async function getSession(): Promise<SessionView
       wholeTenant: t.shell.scopeWholeTenant,
       platform: t.shell.scopePlatform,
     });
+    // Sample data only in the seeded demo tenants (or platform screens with no tenant): never a real organisation.
+    const demoContent =
+      isDemoContentEnabled() &&
+      (view.activeTenantSlug === null
+        ? view.support === null
+        : DEMO_CONTENT_TENANT_SLUGS.includes(view.activeTenantSlug));
     return {
       ...view,
-      // Sample data only in the seeded demo tenants (or platform screens with no tenant): never a real organisation.
-      demoContent:
-        isDemoContentEnabled() &&
-        (view.activeTenantSlug === null
-          ? view.support === null
-          : DEMO_CONTENT_TENANT_SLUGS.includes(view.activeTenantSlug)),
+      demoContent,
+      demoCourses:
+        demoContent &&
+        !(
+          view.activeTenantSlug !== null &&
+          REAL_COURSES_DEMO_TENANT_SLUGS.includes(view.activeTenantSlug)
+        ),
     };
   }
   if (real.status === 'unavailable')

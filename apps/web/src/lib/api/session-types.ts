@@ -46,6 +46,12 @@ export type SessionView = {
    * `ENABLE_DEMO_CONTENT` is on (D-110). Those screens show their Demo badge whenever this is true.
    */
   demoContent: boolean;
+  /**
+   * True when the course admin screens show the Phase 1 sample builder instead of the real ones (D-110). Demo Logistics
+   * uses the real course screens and Content library while demo content is on (D-158, 3.9c); everything else follows
+   * `demoContent`.
+   */
+  demoCourses: boolean;
   /** The roles this user may switch between (D-096): real roles only; the demo uses its own role switcher. */
   availableRoles: readonly RoleKey[];
   /** Platform staff inside a support session (D-037): the tenant shown in the banner, until `expiresAt`. */

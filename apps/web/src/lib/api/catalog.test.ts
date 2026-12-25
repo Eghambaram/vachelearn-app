@@ -29,6 +29,7 @@ function realSession(role: SessionView['role'], slug: string, demoContent: boole
     activeTenantSlug: slug,
     demo: false,
     demoContent,
+    demoCourses: demoContent,
   };
 }
 

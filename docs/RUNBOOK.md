@@ -53,9 +53,10 @@ with enrol (kept in a browser cookie only), and public tenant pages. Run 2026-11
 (a throwaway `*_test` database, API :4200, web :3200; every seeded role signed in, invitation email in Mailpit, group
 created, learner course + player at 1366 px and 360 px, no server errors). Notes from the dry run:
 
-- The demo organisations keep the Phase 1 **sample** course list and builder (D-110): the real course drafts,
-  categories/tags editing works, but the 3.3/3.4 course screens (new course, basics, cover upload) appear only in an
-  organisation without demo content. There is no screen to create one, and `db:seed` refuses a dev database holding a
+- **Demo Manufacturing** keeps the Phase 1 **sample** course list and builder (D-110). **Demo Logistics** uses the
+  real course screens (new course, basics, cover, Content with uploads and "Choose from the library", preview,
+  publish) and the real **Content library** (`/admin/library`) while its other screens keep sample data (D-158, 3.9c).
+  The learner catalog and player in both stay sample until Phase 4. `db:seed` refuses a dev database holding a
   non-demo tenant, so do not create one in `vachelearn` for a demo.
 - `/verify` is a 404 unless `ENABLE_DEMO_VERIFICATION` is set (D-074): leave it off.
 - No root env file is needed when the API is started with the explicit variables in step 2.

@@ -48,7 +48,7 @@ export default async function CoursePublishingPage({ params, searchParams }: Pro
   const { courseId } = await params;
   const query = await searchParams;
   const session = await getSession();
-  if (session.demoContent) redirect(`/admin/courses/${encodeURIComponent(courseId)}/build`);
+  if (session.demoCourses) redirect(`/admin/courses/${encodeURIComponent(courseId)}/build`);
   if (!session.permissions.includes('course.read')) return <PermissionDenied headingLevel="h1" />;
 
   const notFound = (

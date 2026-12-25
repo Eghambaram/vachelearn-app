@@ -18,6 +18,7 @@ describe('listCoursesAction', () => {
       ...buildDemoSession('tenant_admin', 'demo-tenant-1'),
       demo: false,
       demoContent: false,
+      demoCourses: false,
     };
     expect(await listCoursesAction({}, 'ready')).toMatchObject({ ok: false, status: 404 });
   });

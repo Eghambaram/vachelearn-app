@@ -67,7 +67,7 @@ export default async function CoursePreviewPage({ params, searchParams }: Props)
   const query = await searchParams;
   const { lesson: wanted } = query;
   const session = await getSession();
-  if (session.demoContent) redirect(`/admin/courses/${encodeURIComponent(courseId)}/build`);
+  if (session.demoCourses) redirect(`/admin/courses/${encodeURIComponent(courseId)}/build`);
   if (!session.permissions.includes('course.read')) return <PermissionDenied headingLevel="h1" />;
 
   const back = (

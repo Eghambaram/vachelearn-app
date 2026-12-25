@@ -75,6 +75,15 @@ describe('demo content for real sessions (D-110)', () => {
     }
   });
 
+  it('Demo Logistics uses the real course screens; Demo Manufacturing keeps the sample builder (D-158)', async () => {
+    context = learnerIn('demo-logistics');
+    expect(await getSession()).toMatchObject({ demoContent: true, demoCourses: false });
+    context = learnerIn('demo-manufacturing');
+    expect(await getSession()).toMatchObject({ demoContent: true, demoCourses: true });
+    context = learnerIn('acme-logistics');
+    expect(await getSession()).toMatchObject({ demoContent: false, demoCourses: false });
+  });
+
   it('a real organisation keeps "Not available yet", even with the flag on', async () => {
     for (const slug of ['acme-logistics', 'tenant-a', 'demo-manufacturing-2']) {
       context = learnerIn(slug);

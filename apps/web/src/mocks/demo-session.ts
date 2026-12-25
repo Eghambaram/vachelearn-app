@@ -169,6 +169,12 @@ export const DEMO_CONTENT_TENANT_SLUGS: readonly string[] = [
   'demo-logistics',
 ];
 
+/**
+ * Seeded demo tenants that use the real course screens and Content library while demo content is on (D-158, 3.9c, owner
+ * choice 2026-12-24): their other screens keep the sample data.
+ */
+export const REAL_COURSES_DEMO_TENANT_SLUGS: readonly string[] = ['demo-logistics'];
+
 /** The demo tenant whose sample data a seeded demo tenant shows while demo content is on (D-110). */
 export function demoTenantForSlug(slug: string | null): string {
   return slug === 'demo-logistics' ? DEMO_TENANTS[1]!.tenantId : DEMO_TENANTS[0]!.tenantId;
@@ -195,6 +201,7 @@ export function buildDemoSession(role: RoleKey, tenantId: string | null): Sessio
     permissions: DEMO_ROLE_PERMISSIONS[role],
     demo: true,
     demoContent: true,
+    demoCourses: true,
     availableRoles: [role],
     support: null,
   };

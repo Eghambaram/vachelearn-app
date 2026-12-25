@@ -38,7 +38,7 @@ export default async function CoursePage({ params, searchParams }: Props) {
   const { courseId } = await params;
   const query = await searchParams;
   const session = await getSession();
-  if (session.demoContent) redirect(`/admin/courses/${encodeURIComponent(courseId)}/build`);
+  if (session.demoCourses) redirect(`/admin/courses/${encodeURIComponent(courseId)}/build`);
   const perms = new Set(session.permissions);
   const activeCategories = () => readCatalogItems('category', { status: 'active', limit: '100' });
 

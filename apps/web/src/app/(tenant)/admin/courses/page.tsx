@@ -37,6 +37,8 @@ export default async function CoursesPage({ searchParams }: Props) {
     return real ? <RealCourses session={real} /> : notAvailable;
   }
   const session = await getSession();
+  // Demo Logistics keeps demo content elsewhere but uses the real course screens (D-158, 3.9c).
+  if (!session.demo && !session.demoCourses) return <RealCourses session={session} />;
   const demoState = session.demo ? parseDemoState((await searchParams).demoState) : 'ready';
   if (!session.permissions.includes('course.read') || demoState === 'forbidden') {
     return <PermissionDenied headingLevel="h1" />;
@@ -50,7 +52,7 @@ export default async function CoursesPage({ searchParams }: Props) {
       <PageHeader
         title={t.courses.title}
         description={t.courses.description}
-        meta={session.demoContent ? <DemoBadge /> : null}
+        meta={session.demoCourses ? <DemoBadge /> : null}
         actions={
           // Shown only to roles that may create courses; the API checks `course.create` again.
           session.permissions.includes('course.create') ? (

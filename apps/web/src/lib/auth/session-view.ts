@@ -68,6 +68,7 @@ export function toSessionView(
     permissions: [...new Set([...ctx.tenantPermissions, ...ctx.platformPermissions])],
     demo: false,
     demoContent: false,
+    demoCourses: false,
     availableRoles: availableRoles(ctx),
     support: ctx.support
       ? {
